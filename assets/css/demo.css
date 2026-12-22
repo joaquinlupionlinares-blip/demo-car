@@ -1369,3 +1369,6 @@ button.md-row:hover{border-color:var(--line2)}
   .like-pop>div{flex:1;min-width:0}
   .like-pop .btn{order:3;flex:1 1 100%}
 }
+
+/* El selector de vista no tapa las ventanas */
+body:has(#modalBg:not([hidden])) #modeSwitch{opacity:0;pointer-events:none}
