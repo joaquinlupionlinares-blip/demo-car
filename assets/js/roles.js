@@ -25,6 +25,10 @@ const Roles=(()=>{
   const tareas=who=>DB.tareas.filter(t=>t.a===who);
   const tkHtml=who=>{const l=tareas(who);return l.length?l.map(t=>`<label class="task ${t.done?'done':''}"><input type="checkbox" data-mtk="${t.id}" ${t.done?'checked':''}><span>${esc(t.t)}<br><span class="due ${t.late&&!t.done?'late':''}">${esc(t.due)}</span></span></label>`).join(''):'<p class="md-empty">Sin tareas. 👏</p>';};
   const block=(n,t,sub,body,act='')=>`<section class="md-b"><header><i>${n}</i><div><h3>${t}</h3><small>${sub}</small></div>${act}</header>${body}</section>`;
+  /* lo que hizo el cliente en la web, en una línea */
+  function webChips(l){if(!l.vid||!DB.act)return '';const a=DB.act.filter(x=>x.vid===l.vid);if(!a.length)return '';
+    const n=t=>a.filter(x=>x.t===t).length;const ch=[];if(n('like'))ch.push('♥ le gusta');if(n('vista')>1)ch.push(`👁 lo vio ${n('vista')} veces`);if(n('motor'))ch.push('🔊 oyó el motor');if(n('selfie'))ch.push('🤳 selfie con él');if(n('foto'))ch.push('📸 lo puso en su puerta');if(n('pintar'))ch.push('🎨 lo pintó');
+    return ch.length?`<span class="md-web">${ch.join(' · ')}</span>`:'';}
   const carMini=id=>{const c=carById(id);return c?`<img src="${c.img}" alt="">`:'<span class="md-noimg">🚗</span>';};
 
   /* ---------- comercial ---------- */
@@ -35,7 +39,7 @@ const Roles=(()=>{
     const ventas=DB.leads.filter(l=>l.asig===who&&l.col==='vendido').length+3;
     return `<div class="md-kpis"><div><b>${nuevos.length}</b><small>por contestar</small></div><div><b>${DB.citas.filter(c=>c.asig===who&&c.dia===today()).length}</b><small>citas hoy</small></div><div><b>${ventas} / 6</b><small>ventas del mes</small></div><div><b>3 min</b><small>tu respuesta media</small></div></div>
     <div class="md-grid">
-      ${block(1,'Contesta ya','Cuanto antes llames, más vendes',nuevos.length?`<div class="md-list">${nuevos.map(l=>`<div class="md-row">${carMini(l.car)}<div class="md-t"><b>${esc(l.nom)}</b><small>${esc(carTxt(l.car,l.carTxt))} · ${srcTag(l.src)}</small><small class="mut">${esc(l.msg||'')}</small></div>${timerTag(l)}<div class="md-a"><button class="btn btn-acc btn-xs" data-md="call" data-id="${l.id}">📞 Llamar</button><button class="btn btn-dark btn-xs" data-md="wa" data-id="${l.id}">💬 WhatsApp</button></div></div>`).join('')}</div>`:'<p class="md-empty">Todo contestado. ¡Bien! 👏</p>')}
+      ${block(1,'Contesta ya','Cuanto antes llames, más vendes',nuevos.length?`<div class="md-list">${nuevos.map(l=>`<div class="md-row">${carMini(l.car)}<div class="md-t"><b>${esc(l.nom)}</b><small>${esc(carTxt(l.car,l.carTxt))} · ${srcTag(l.src)}</small><small class="mut">${esc(l.msg||'')}</small>${webChips(l)}</div>${timerTag(l)}<div class="md-a"><button class="btn btn-acc btn-xs" data-md="call" data-id="${l.id}">📞 Llamar</button><button class="btn btn-dark btn-xs" data-md="wa" data-id="${l.id}">💬 WhatsApp</button></div></div>`).join('')}</div>`:'<p class="md-empty">Todo contestado. ¡Bien! 👏</p>')}
       ${block(2,hoy?'Tus citas de hoy':'Tus próximas citas','Ábrela para ver al cliente y el coche',citas.length?`<div class="md-list">${citas.map(c=>{const ok=c.chk.filter(Boolean).length;return `<button class="md-row md-cita" data-md="cita" data-id="${c.id}"><span class="md-h">${hoy?'':fmtDia(c.dia).split(' de ')[0]+'<br>'}${c.h}</span>${carMini(c.car)}<div class="md-t"><b>${esc(c.nom)}</b><small>${TIPOS[c.tipo][0]} · ${esc(carTxt(c.car))}</small></div><span class="md-prep ${ok===4?'ok':''}">${ok===4?'✓ Listo':`Preparado ${ok}/4`}</span></button>`;}).join('')}</div>`:'<p class="md-empty">No tienes citas.</p>','<button class="btn btn-ghost btn-xs" data-act="bo-go" data-v="agenda">Agenda →</button>')}
       ${block(3,'Tus tareas','Márcalas cuando las hagas',`<div class="md-tasks">${tkHtml(who)}</div>`)}
     </div>`;
@@ -66,7 +70,8 @@ const Roles=(()=>{
       ${block(1,'Lo que se publica','Revisa y publica con un toque',posts.length?`<div class="md-list">${posts.map(p=>`<div class="md-row">${carMini(p.car)}<div class="md-t"><b>${esc(p.txt)}</b><small>${p.dia===today()?'Hoy':'Mañana'} ${p.h} · ${p.fmt} · ${p.net.map(n=>NET[n]).join(', ')}</small></div><div class="md-a"><button class="btn btn-acc btn-xs" data-md="pub" data-id="${p.id}">Publicar ya</button></div></div>`).join('')}</div>`:'<p class="md-empty">Nada programado.</p>','<button class="btn btn-ghost btn-xs" data-act="bo-go" data-v="redes">Calendario →</button>')}
       ${block(2,'Reseñas por responder','Lía te deja la respuesta preparada',res.length?`<div class="md-list">${res.map(r=>`<div class="md-row"><span class="md-noimg">${'★'.repeat(r.st)}</span><div class="md-t"><b>${esc(r.nom)}</b><small>«${esc(r.txt.slice(0,90))}${r.txt.length>90?'…':''}»</small></div><div class="md-a"><button class="btn btn-dark btn-xs" data-act="bo-go" data-v="resenas">Responder</button></div></div>`).join('')}</div>`:'<p class="md-empty">Todas respondidas. 👏</p>')}
       ${block(3,'Campañas activas','Cuánto traen y cuánto cuestan',`<div class="md-list">${camps.map(c=>`<div class="md-row"><span class="md-noimg">${{fb:'f',gg:'G',tt:'♪',ig:'◎'}[c.net]}</span><div class="md-t"><b>${esc(c.n)}</b><small>${c.leads} clientes · ${eur(c.gasto)} · ${eur(c.gasto/c.leads)} por cliente</small></div>${spark(c.serie)}</div>`).join('')}</div>`,'<button class="btn btn-ghost btn-xs" data-act="bo-go" data-v="campanas">Campañas →</button>')}
-      ${block(4,'Tus tareas','',`<div class="md-tasks">${tkHtml(who)}</div>`)}
+      ${block(4,'Lo que más gusta en la web',`${fmtK(Interes.totals().likes)} me gusta · ${Interes.totals().fotos} fotos compartidas con tu marca`,Interes.rankHtml(4))}
+      ${block(5,'Tus tareas','',`<div class="md-tasks">${tkHtml(who)}</div>`)}
     </div>`;
   }
   BO.views.inicio={

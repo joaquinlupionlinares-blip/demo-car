@@ -19,7 +19,7 @@ const Showroom=(()=>{
     {x:70,y:52,pic:'19',t:'Cambio PDK',d:'Doble embrague, con los mandos de suspensión y escape.'},
     {x:93,y:64,pic:'21',t:'Asientos deportivos',d:'Calefactables, con reglaje eléctrico.'}];
   let sel={color:0,rim:0,env:'estudio'},spin=true,view=null,started=false;
-  $('#srColors').innerHTML=CarSpin.COLORS.map((c,i)=>`<button style="background:${c[1]||c[2]}" data-c="${i}" class="${i?'':'on'}" title="${c[0]}" aria-label="${c[0]}">${i?'':'<i>★</i>'}</button>`).join('');
+  const PK=CarSpin.picker($('#srPaint'),{onChange(p){if(!$('#srInside').hidden)inside(false);view&&view.set({color:p.color,finish:p.finish});window.logAct&&logAct('pintar','macan',p.name);}});
   $('#srRims').innerHTML=CarSpin.RIMS.map((c,i)=>`<button style="background:${c[1]||c[2]}" data-r="${i}" class="${i?'':'on'}" title="${c[0]}" aria-label="Llantas ${c[0]}"></button>`).join('');
   stage.style.background=ENVS.estudio;stage.style.transition='background 1s';
   function start(){
@@ -39,9 +39,6 @@ const Showroom=(()=>{
     box.onclick=e=>{const h=e.target.closest('[data-h]');if(h){i=+h.dataset.h;draw();return;}const t=e.target.closest('[data-big]');if(t)openModal(`<img src="assets/fotos/macan-${t.dataset.big}.jpg" alt="" style="width:100%;border-radius:14px;margin-top:20px">`,{wide:true});};
     draw();
   }
-  $('#srColors').onclick=e=>{const b=e.target.closest('button');if(!b)return;sel.color=+b.dataset.c;$$('#srColors button').forEach(x=>x.classList.toggle('on',x===b));$('#srColorName').textContent=CarSpin.COLORS[sel.color][0];
-    if(!$('#srInside').hidden)inside(false);
-    view&&view.set({color:CarSpin.COLORS[sel.color][1]});};
   $('#srRims').onclick=e=>{const b=e.target.closest('button');if(!b)return;sel.rim=+b.dataset.r;$$('#srRims button').forEach(x=>x.classList.toggle('on',x===b));$('#srRimName').textContent=CarSpin.RIMS[sel.rim][0];
     if(!$('#srInside').hidden)inside(false);
     view&&view.set({rim:CarSpin.RIMS[sel.rim][1]});if(view&&!['04','09','12','16'].includes(view.view))view.go('04');};
@@ -50,11 +47,11 @@ const Showroom=(()=>{
     if(b.dataset.v==='dentro'){inside(true);return;}inside(false);view&&view.go(b.dataset.v);};
   $('#srSpin').onclick=()=>{spin=!spin;$('#srSpin').textContent=spin?'⏸ Girar':'▶ Girar';view&&view.set({auto:spin});};
   $('#srFs').onclick=()=>{document.fullscreenElement?document.exitFullscreen():stage.requestFullscreen?.();};
-  $('#srShot').onclick=()=>{
+  $('#srShot').onclick=async()=>{
     if(!view)return;const bg={estudio:['#3a3f4a','#08090b'],atardecer:['#8a4520','#0b0706'],noche:['#16253f','#020306']}[sel.env];
-    const c=view.snapshot(bg);const g=c.getContext('2d');g.fillStyle='rgba(255,255,255,.9)';g.font='800 40px Bahnschrift, Arial';g.fillText('DEMO-CAR',48,950);g.font='500 22px Segoe UI, Arial';g.fillText('Porsche Macan S · '+CarSpin.COLORS[sel.color][0],300,948);
+    await ARDoor.qrCanvas();const c=view.snapshot(bg);ARDoor.brand(c.getContext('2d'),c.width,c.height,{name:PK.value.name,kicker:'ASÍ LO QUIERO'});logAct('foto','macan',PK.value.name);
     const a=document.createElement('a');a.href=c.toDataURL('image/jpeg',.9);a.download='mi-macan-demo-car.jpg';a.click();
     const f=document.createElement('div');f.className='sr-flash';stage.appendChild(f);setTimeout(()=>f.remove(),600);toast('📸 Foto guardada en tus descargas');
   };
-  return {HOT,get view(){return view;}};
+  return {HOT,PK,get view(){return view;}};
 })();

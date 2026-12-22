@@ -10,17 +10,19 @@ $('#burger').onclick=()=>$('#wNav').classList.toggle('open');
 
 /* gente mirando (simulado) */
 (function live(){const el=$('#liveViewers');let v=18+hash(new Date().getHours())%14;el.textContent=v;setInterval(()=>{v=clamp(v+Math.round((Math.random()-.45)*3),12,41);el.textContent=v;},4000);})();
-const vistasHoy=c=>4+(hash(c.id+new Date().toDateString())%19)+(c.dest<=3?8:0);
+const vistasHoy=c=>4+(hash(c.id+new Date().toDateString())%19)+(c.dest<=3?8:0)+actCount('vista',c.id,1);
 
 /* ---------- favoritos ---------- */
 const FAV_KEY='democar-favs';
 let FAVS=new Set(JSON.parse(localStorage.getItem(FAV_KEY)||'[]'));
-function toggleFav(id){FAVS.has(id)?FAVS.delete(id):FAVS.add(id);localStorage.setItem(FAV_KEY,JSON.stringify([...FAVS]));updateFavUI();if(FAVS.has(id))toast('♥ Guardado en favoritos. Te avisamos si baja de precio.');}
-function updateFavUI(){const n=FAVS.size;$('#favCount').hidden=!n;$('#favCount').textContent=n;$$('.fav[data-id]').forEach(b=>b.classList.toggle('on',FAVS.has(b.dataset.id)));if(Ficha.car)$('#fbFav').classList.toggle('on',FAVS.has(Ficha.car.id));}
+function toggleFav(id){const on=!FAVS.has(id);on?FAVS.add(id):FAVS.delete(id);localStorage.setItem(FAV_KEY,JSON.stringify([...FAVS]));
+  DB.likes[id]=(DB.likes[id]||0)+(on?1:-1);if(on)logAct('like',id);else{DB.act=DB.act.filter(a=>!(a.vid===VID&&a.t==='like'&&a.car===id));save();}
+  updateFavUI();if(on)likePop(id);}
+function updateFavUI(){const n=FAVS.size;$('#favCount').hidden=!n;$('#favCount').textContent=n;$$('.fav[data-id]').forEach(b=>{b.classList.toggle('on',FAVS.has(b.dataset.id));const n=b.querySelector('.lk-n');if(n)n.textContent=fmtK(likesOf(b.dataset.id));});if(Ficha.car)$('#fbFav').classList.toggle('on',FAVS.has(Ficha.car.id));}
 $('#favBtn').onclick=()=>{
   const list=[...FAVS].map(carById).filter(Boolean);
-  openModal(`<h2 style="font-size:32px;margin-bottom:6px">Tus favoritos</h2><p class="mut">Te avisamos por WhatsApp si alguno baja de precio o lo reserva otra persona.</p>
-  ${list.length?`<div class="similar" style="margin-top:18px">${list.map(simCard).join('')}</div>`:'<p style="padding:30px 0;text-align:center" class="mut">Aún no tienes favoritos. Pulsa ♥ en cualquier coche.</p>'}`);
+  openModal(`<h2 style="font-size:32px;margin-bottom:6px">Te gustan</h2><p class="mut">Te avisamos por WhatsApp si alguno baja de precio o lo reserva otra persona.</p>
+  ${list.length?`<div class="similar" style="margin-top:18px">${list.map(simCard).join('')}</div>`:'<p style="padding:30px 0;text-align:center" class="mut">Aún no te ha gustado ninguno. Pulsa ♥ en cualquier coche.</p>'}`);
 };
 
 /* ---------- stock ---------- */
@@ -51,7 +53,7 @@ function carCard(c,i){
   return `<article class="car reveal" data-id="${c.id}" style="transition-delay:${(i%4)*60}ms">
     <div class="car-img"><img src="${c.img}" alt="${esc(c.nombre)}" loading="lazy"><div class="car-shine"></div>
       <div class="badges">${b.join('')}</div>
-      <button class="fav ${FAVS.has(c.id)?'on':''}" data-id="${c.id}" aria-label="Favorito">♥</button>
+      <button class="fav lk ${FAVS.has(c.id)?'on':''}" data-id="${c.id}" aria-label="Me gusta"><b>♥</b><span class="lk-n">${fmtK(likesOf(c.id))}</span></button>
       <div class="car-view">👁 ${vistasHoy(c)} hoy</div>
       <button class="car-eng" data-eng="${c.id}" aria-label="Oír el motor del ${esc(c.nombre)}"><span class="eq"><i></i><i></i><i></i></span>${c.ev?'Oír eléctrico':'Oír motor'}</button></div>
     <div class="car-b">
@@ -128,7 +130,7 @@ ACT['engine']=a=>{closeModal();Ficha.open(a.dataset.id,'motor');};
 const Ficha={car:null,cleanup:[],
   open(id,tab){
     const c=carById(id);if(!c)return;
-    this.close(true);this.car=c;
+    this.close(true);this.car=c;logAct('vista',c.id);
     $('#fbTitle').innerHTML=`${esc(c.nombre)} <small>${c.ano} · ${num(c.km)} km · ${eur(c.precio)}</small>`;
     $('#fichaIn').innerHTML=fichaHtml(c);
     $('#ficha').hidden=false;document.body.style.overflow='hidden';$('#fichaScroll').scrollTop=0;
@@ -148,6 +150,7 @@ ACT['ficha-close']=()=>Ficha.close();
 ACT['ficha-book']=()=>{const el=$('#fBookSec');$('#fichaScroll').scrollTo({top:el.offsetTop-20,behavior:'smooth'});};
 Bus.on('esc',()=>{if(Ficha.car)Ficha.close();});
 $('#fbFav').onclick=()=>Ficha.car&&toggleFav(Ficha.car.id);
+document.addEventListener('click',e=>{const b=e.target.closest('.f-like');if(b)toggleFav(b.dataset.id);});
 ACT['share']=async()=>{const c=Ficha.car;const url=location.href.split('#')[0]+(c?'#coche='+c.id:'');try{if(navigator.share){await navigator.share({title:c?c.nombre:'DEMO-CAR',url});return;}await navigator.clipboard.writeText(url);toast('🔗 Enlace copiado');}catch(e){toast('🔗 '+url);}};
 
 function fichaHtml(c){
@@ -166,14 +169,15 @@ function fichaHtml(c){
     </div>
     <div class="f-info">
       <div><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">${etqHtml(c.etq)}${st==='reservado'?'<span class="badge res">Reservado</span>':''}${c.antes?`<span class="badge hot">Rebajado ${eur(c.antes-c.precio)}</span>`:''}</div>
-        <h1 style="margin-top:12px">${esc(c.nombre)}</h1><div class="sub">${esc(c.version)} · ${esc(c.color)}</div></div>
+        <h1 style="margin-top:12px">${esc(c.nombre)}</h1><div class="sub">${esc(c.version)} · ${esc(c.color)}</div>
+        <button class="fav f-like ${FAVS.has(c.id)?'on':''}" data-id="${c.id}"><b>♥</b><span class="lk-n">${fmtK(likesOf(c.id))}</span><em>Me gusta</em></button></div>
       <div class="f-keys"><div><b>${c.ano}</b><span>Año</span></div><div><b>${num(c.km)}</b><span>km</span></div><div><b>${c.cv} CV</b><span>Potencia</span></div><div><b>${c.ev?c.autonomia+' km':esc(c.comb.split(' ')[0])}</b><span>${c.ev?'Autonomía':'Combustible'}</span></div></div>
       <div class="f-price">
         <div class="row"><div>${c.antes?`<s class="mut">${eur(c.antes)}</s><br>`:''}<b class="big">${eur(c.precio)}</b><br><small class="mut">Precio final, IVA y transferencia incluidos</small></div>
           <div class="cuota"><small class="mut">o desde</small><br><b>${eur(c.cuota)}</b><small class="mut">/mes</small></div></div>
         <div class="btns"><button class="btn btn-acc" data-act="ficha-book">Reservar prueba</button><button class="btn btn-glass" data-act="reserve" ${st==='reservado'?'disabled':''}>${st==='reservado'?'Ya reservado':'Resérvalo con 300 €'}</button></div>
       </div>
-      <div class="f-urg">🔥 ${vistasHoy(c)} personas lo han visto hoy · ${1+hash(c.id)%3} pruebas reservadas esta semana</div>
+      <div class="f-urg">🔥 ${vistasHoy(c)} personas lo han visto hoy · ♥ a ${fmtK(likesOf(c.id))} les gusta · ${1+hash(c.id)%3} pruebas esta semana</div>
       <div class="panel" style="padding:16px 18px">
         <div class="cost-row"><span class="mut">Cambio</span><span>${esc(c.cambio)}</span></div>
         <div class="cost-row"><span class="mut">Plazas · maletero</span><span>${c.plazas} · ${c.maletero} l</span></div>
@@ -275,21 +279,22 @@ function initGallery(c,tab0){
   const k1=i=>i+1;
   function setTab(t){
     kill();tab=t;$$('#fTabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
-    pane.classList.toggle('tall-m',t==='motor');$('.f-media').classList.toggle('no-eng',t==='motor');
+    pane.classList.toggle('tall-m',t==='motor');$('.f-media').classList.toggle('no-eng',t==='motor'||t==='spin');
     if(t==='fotos')showFotos();
     else if(t==='tour')showTour(0);
     else if(t==='int'){pane.className='f-pane';pane.innerHTML=`<div class="pano-wrap"><canvas></canvas><div class="pano-load"><div style="display:flex;flex-direction:column;align-items:center;gap:12px"><div class="spinner"></div>Cargando el interior 360°…</div></div>
       <div class="pano-ui"><button class="pbtn" data-p="auto">⏸ Giro automático</button><button class="pbtn" data-p="fs">⛶ Pantalla completa</button><div class="pano-tag">${c.tour?'Interior de muestra':'Interior de muestra (otro coche)'}: con cámara 360°, cada coche lleva el suyo.</div></div></div>`;media=Pano.mount($('.pano-wrap',pane));}
     else if(t==='motor'){pane.className='f-pane tall-m';media=Engine.mount(pane,c);}
-    else if(t==='spin'){pane.className='f-pane f-spin';pane.innerHTML=`<div class="f-spin-host"></div><div class="f-spin-col"><small>Pruébalo en otro color</small><div class="swatches sw-sm">${CarSpin.COLORS.map((k,i)=>`<button style="background:${k[1]||k[2]}" data-sc="${i}" class="${i?'':'on'}" title="${k[0]}"></button>`).join('')}</div></div><div class="f-spin-hint">👆 Arrastra para darle la vuelta</div>`;
-      media=CarSpin.mount($('.f-spin-host',pane),{start:1,hot:Showroom.HOT||[]});}
+    else if(t==='spin'){pane.className='f-pane f-spin';pane.innerHTML=`<div class="f-spin-host"></div><div class="f-spin-bar" id="fPaint"></div><div class="f-spin-hint">👆 Arrastra para darle la vuelta</div>`;
+      const pv=Showroom.PK?Showroom.PK.value:{color:null,finish:'metal',idx:0};
+      media=CarSpin.mount($('.f-spin-host',pane),{start:1,hot:Showroom.HOT||[],color:pv.color,finish:pv.finish});
+      const m2=media;CarSpin.picker($('#fPaint',pane),{small:true,note:false,color:pv.idx,finish:pv.finish,onChange(p){m2.set({color:p.color,finish:p.finish});window.logAct&&logAct('pintar',c.id,p.name);}});}
   }
   $('#fTabs').onclick=e=>{const b=e.target.closest('button');if(b)setTab(b.dataset.t);};
   pane.onclick=e=>{
     const g=e.target.closest('[data-g]');if(g){go(+g.dataset.g);return;}
     const l=e.target.closest('[data-l]');if(l){light=l.dataset.l;showFotos();return;}
     const h=e.target.closest('[data-h]');if(h){showTour(+h.dataset.h);return;}
-    const sc=e.target.closest('[data-sc]');if(sc&&media&&media.set){$$('[data-sc]',pane).forEach(x=>x.classList.toggle('on',x===sc));media.set({color:CarSpin.COLORS[+sc.dataset.sc][1]});return;}
   };
   $('.f-eng').onclick=()=>setTab('motor');
   $('#galThumbs').onclick=e=>{const im=e.target.closest('img');if(im){gi=+im.dataset.i;if(tab!=='fotos')setTab('fotos');else showFotos();}};
@@ -404,7 +409,7 @@ const Engine=(()=>{
       gauge.set(val+(!ev&&state==='idle'&&!thr?Math.sin(t/90)*12:0));requestAnimationFrame(tick);
     }
     requestAnimationFrame(tick);
-    startB.onclick=()=>state==='off'?start():stop();
+    startB.onclick=()=>{if(state==='off'){logAct('motor',c.id);start();}else stop();};
     ped.addEventListener('pointerdown',e=>{e.preventDefault();ped.setPointerCapture(e.pointerId);setThr(true);});
     ['pointerup','pointercancel','pointerleave'].forEach(x=>ped.addEventListener(x,()=>setThr(false)));ped.addEventListener('contextmenu',e=>e.preventDefault());
     if(blipB)blipB.onclick=blip;

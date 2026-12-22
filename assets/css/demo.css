@@ -1272,3 +1272,100 @@ button.md-row:hover{border-color:var(--line2)}
 .md-row .timer{white-space:nowrap}
 @media (max-width:700px){.md-a{width:100%}.md-a .btn{flex:1}.bo-roles button span{font-size:10.5px}}
 .md-row>svg{width:110px;height:38px;flex:0 0 auto}
+
+/* ================= PINTURA: ACABADOS ================= */
+.pk{display:flex;flex-direction:column;gap:16px}
+.pk-row label{display:block;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--mut);font-weight:600;margin-bottom:10px}
+.pk-row label b{color:var(--tx);letter-spacing:0;text-transform:none;font-size:14px;margin-left:6px}
+.pk-fins{display:flex;flex-wrap:wrap;gap:6px}
+.pk-fins button{display:flex;align-items:center;gap:7px;padding:6px 12px 6px 6px;border-radius:999px;border:1px solid var(--line2);font-size:13px;font-weight:600;color:var(--mut);transition:all .2s;background:rgba(255,255,255,.03)}
+.pk-fins button:hover{color:var(--tx);border-color:rgba(255,255,255,.3)}
+.pk-fins button.on{color:#fff;border-color:var(--acc);background:rgba(255,75,43,.14)}
+.pk-ball{width:22px;height:22px;border-radius:50%;flex:0 0 auto;background-color:var(--c,#4a4d52)}
+.pk-sw button{background-color:var(--c)}
+.pk-note{color:var(--mut2);font-size:12px;line-height:1.45}
+/* cómo se ve cada acabado en la muestra */
+.fin-solido,.pk-sw.fin-solido button{background-image:radial-gradient(circle at 32% 28%,rgba(255,255,255,.75) 0 9%,rgba(255,255,255,.18) 22%,transparent 46%),linear-gradient(160deg,transparent 55%,rgba(0,0,0,.35))}
+.fin-metal,.pk-sw.fin-metal button{background-image:radial-gradient(circle at 32% 28%,rgba(255,255,255,.6),transparent 42%),radial-gradient(rgba(255,255,255,.35) .6px,transparent 1.2px),linear-gradient(160deg,rgba(255,255,255,.12),transparent 50%,rgba(0,0,0,.45));background-size:auto,3px 3px,auto}
+.fin-perla,.pk-sw.fin-perla button{background-image:radial-gradient(circle at 32% 28%,rgba(255,255,255,.7),transparent 40%),linear-gradient(135deg,rgba(255,214,236,.45),transparent 45%,rgba(170,215,255,.4) 85%)}
+.fin-satin,.pk-sw.fin-satin button{background-image:radial-gradient(ellipse at 35% 30%,rgba(255,255,255,.28),transparent 60%),linear-gradient(170deg,transparent 50%,rgba(0,0,0,.25))}
+.fin-mate,.pk-sw.fin-mate button{background-image:linear-gradient(170deg,rgba(255,255,255,.06),rgba(0,0,0,.18));box-shadow:none!important}
+.fin-cama,.pk-sw.fin-cama button{background-image:radial-gradient(circle at 32% 28%,rgba(255,255,255,.55),transparent 38%),linear-gradient(135deg,rgba(0,220,170,.6),transparent 50%,rgba(170,40,255,.65))}
+.pk-sw.fin-mate button.on{box-shadow:none}
+.f-spin-col .pk{gap:10px}.f-spin-col .pk-fins button{padding:4px 9px 4px 4px;font-size:12px}.f-spin-col .pk-ball{width:16px;height:16px}.f-spin-col .pk-row label{margin-bottom:6px}
+
+/* barra de pintura en la ficha */
+.f-pane.f-spin .f-spin-host{inset:44px 0 78px 0}
+.f-spin-bar{position:absolute;left:0;right:0;bottom:0;z-index:4;padding:10px 14px;background:rgba(8,9,12,.72);backdrop-filter:blur(10px);border-top:1px solid var(--line)}
+.f-spin-bar.pk{flex-direction:row;align-items:center;gap:14px;flex-wrap:wrap}
+.f-spin-bar .pk-row label{display:none}
+.f-spin-bar .pk-fins{gap:4px}.f-spin-bar .pk-fins button{padding:4px 9px 4px 4px;font-size:12px}.f-spin-bar .pk-ball{width:16px;height:16px}
+.f-spin-bar .swatches{gap:6px}.f-spin-bar .swatches button{width:24px;height:24px}
+@media (max-width:760px){.f-pane.f-spin .f-spin-host{bottom:112px}.f-spin-bar.pk{gap:8px}}
+
+/* ================= ME GUSTA ================= */
+.fav.lk{width:auto;height:34px;border-radius:999px;padding:0 12px 0 10px;display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700}
+.fav.lk b,.f-like b{font-size:16px;line-height:1;transition:transform .25s}
+.fav.lk.on,.f-like.on{background:rgba(255,75,43,.92);color:#fff}
+.fav.lk.on b,.f-like.on b{transform:scale(1.15)}
+.f-like{position:static;width:auto;margin-top:14px;display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 16px;border-radius:999px;border:1px solid var(--line2);background:rgba(255,255,255,.05);font-weight:700;font-size:14px;color:#fff;transition:all .2s}
+.f-like em{font-style:normal;font-weight:600;color:rgba(255,255,255,.75)}
+.f-like:hover{border-color:var(--acc)}
+.f-like.on{border-color:var(--acc);animation:pop .4s}
+.like-pop{position:fixed;left:50%;bottom:92px;transform:translate(-50%,20px);opacity:0;pointer-events:none;z-index:1200;display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:18px;background:rgba(14,16,20,.95);border:1px solid var(--line2);box-shadow:0 18px 50px rgba(0,0,0,.55);transition:all .35s;max-width:calc(100vw - 24px)}
+.like-pop.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.like-pop .lp-h{width:38px;height:38px;border-radius:50%;background:var(--acc);display:grid;place-items:center;font-size:18px;flex:0 0 auto}
+.like-pop b{display:block;font-size:14.5px}.like-pop small{color:var(--mut);font-size:12.5px}
+.like-pop .lp-x{color:var(--mut);padding:4px 6px}
+.la-ok{display:flex;gap:10px;align-items:flex-start;font-size:13px;color:var(--mut);margin-top:6px}.la-ok input{margin-top:3px;accent-color:var(--acc)}
+@media (max-width:700px){.like-pop{bottom:150px;flex-wrap:wrap}.like-pop .btn{flex:1}}
+
+/* ================= INTERÉS (trastienda) ================= */
+.in-card .card-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.in-card .card-h h3{margin:0}
+.in-rank{display:flex;flex-direction:column;gap:8px}
+.in-row{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;background:var(--s2);border:1px solid transparent;text-align:left;width:100%;flex-wrap:wrap}
+.in-row:hover{border-color:var(--line2)}
+.in-pos{font:700 18px var(--disp);width:22px;text-align:center;color:var(--acc2)}
+.in-row img{width:70px;height:46px;border-radius:9px;object-fit:cover}
+.in-t{flex:1;min-width:180px;display:flex;flex-direction:column;gap:3px}.in-t b{font-size:14.5px}.in-t small{color:var(--mut);font-size:12.5px}
+.in-n{display:flex;gap:12px;font-size:13px;color:var(--mut);flex-wrap:wrap}.in-n b{color:#fff}
+.in-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+.in-kpis>div{background:var(--s2);border-radius:12px;padding:10px;text-align:center}.in-kpis b{display:block;font:700 22px var(--disp)}.in-kpis small{color:var(--mut);font-size:11.5px}
+.in-person{display:flex;align-items:center;gap:10px;width:100%;padding:10px;border-radius:12px;background:var(--s2);margin-bottom:6px;text-align:left}
+.in-person div{flex:1}.in-person b{display:block;font-size:14px}.in-person small{color:var(--mut);font-size:12px}.in-person>span{color:var(--acc2);font-size:13px;font-weight:600}
+.in-trail{display:flex;flex-direction:column;gap:6px}
+.in-trail>div{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;background:var(--s2)}
+.in-trail span{width:26px;text-align:center}.in-trail p{flex:1;margin:0;font-size:13.5px}.in-trail small{color:var(--mut);font-size:12px;white-space:nowrap}
+.in-name{text-align:left;padding:0}.in-name:hover b{color:var(--acc2)}
+.md-web{display:inline-block;margin-top:4px;font-size:12px;color:var(--acc2);font-weight:600}
+
+/* ================= SELFIE Y FOTO CON MARCA ================= */
+.ar-opts.ar-3{grid-template-columns:1.15fr 1fr 1fr}
+.ar-opt.ar-star{border-color:rgba(255,75,43,.55);background:linear-gradient(160deg,rgba(255,75,43,.14),var(--s1) 60%)}
+.ar-warn{font-size:13px;color:var(--amb);margin:0}
+.ar-qr-row{display:flex;align-items:center;gap:16px;margin-top:16px;padding:14px;border-radius:16px;background:var(--s1);border:1px solid var(--line)}
+.ar-qr-row canvas{border-radius:10px;background:#fff;padding:5px}.ar-qr-row p{margin:4px 0 0;font-size:13.5px}
+#phVid{position:absolute!important;width:2px!important;height:2px!important;opacity:0;pointer-events:none;inset:auto!important;left:0!important;top:0!important}
+.ph-seg{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);padding:7px 14px;border-radius:999px;background:rgba(7,8,10,.78);font-size:12.5px;font-weight:600;white-space:nowrap;pointer-events:none}
+.ph-bg{display:inline-flex;gap:4px;padding:4px;border-radius:999px;background:var(--s1);border:1px solid var(--line);margin-top:12px}
+.ph-bg button{padding:8px 14px;border-radius:999px;font-size:13.5px;font-weight:700;color:var(--mut)}
+.ph-bg button.on{background:var(--acc);color:#fff}
+.ph-ctl2{display:grid;grid-template-columns:minmax(200px,1fr) 2fr;gap:16px 26px;align-items:start;margin-top:14px}
+.ph-sl{display:flex;flex-direction:column;gap:14px}
+.ph-sl label{display:flex;flex-direction:column;gap:8px;font-size:12.5px;color:var(--mut);font-weight:600;text-transform:uppercase;letter-spacing:.06em}
+.ph-sl label[hidden]{display:none}
+#phPaint .pk-row label{margin-bottom:7px}
+@media (max-width:900px){.ar-opts.ar-3{grid-template-columns:1fr}.ph-ctl2{grid-template-columns:1fr}}
+
+#phHint{top:24%}
+.tbl .thumb{min-width:84px;max-width:none}
+/* móvil: más alto para girar y pintar; aviso de «me gusta» en horizontal */
+@media (max-width:760px){
+  .f-pane.f-spin{aspect-ratio:auto;height:470px}
+  .f-pane.f-spin .f-spin-host{top:112px;bottom:128px}
+  .f-spin-hint{top:auto;bottom:136px}
+  .like-pop{width:calc(100vw - 24px);flex-wrap:wrap;gap:10px}
+  .like-pop>div{flex:1;min-width:0}
+  .like-pop .btn{order:3;flex:1 1 100%}
+}

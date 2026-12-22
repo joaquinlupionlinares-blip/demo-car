@@ -30,28 +30,66 @@ const CarSpin=(()=>{
       return out;
     }));
   }
-  /* repinta una vista: color de carrocería y de llantas, conservando reflejos y sombras reales */
-  function paint(v,col,rim){
-    const key=(col||'-')+(rim||'-');if(v.cache.has(key))return v.cache.get(key);
+  /* acabados de pintura: brillo (sólido), metalizado, perlado, satinado, mate y camaleón (vinilo) */
+  const FINISHES=[['metal','Metalizado','Brillo con grano metálico'],['solido','Sólido','Liso y brillante'],['perla','Perlado','Cambia de tono con la luz'],['satin','Satinado','Semimate, brillo suave'],['mate','Mate','Sin reflejos'],['cama','Camaleón','Vinilo que cambia de color']];
+  const FIN_ADJ={metal:'metalizado',solido:'sólido',perla:'perlado',satin:'satinado',mate:'mate',cama:'camaleón'};
+  /* desenfoque normalizado dentro de la carrocería (para separar la forma de los reflejos) */
+  function boxBlur(a,W,H,r){const t=new Float32Array(a.length);
+    for(let y=0;y<H;y++){let s=0;const o=y*W;for(let x=-r;x<=r;x++)s+=a[o+Math.min(W-1,Math.max(0,x))];for(let x=0;x<W;x++){t[o+x]=s;s+=a[o+Math.min(W-1,x+r+1)]-a[o+Math.max(0,x-r)];}}
+    for(let x=0;x<W;x++){let s=0;for(let y=-r;y<=r;y++)s+=t[Math.min(H-1,Math.max(0,y))*W+x];for(let y=0;y<H;y++){a[y*W+x]=s;s+=t[Math.min(H-1,y+r+1)*W+x]-t[Math.max(0,y-r)*W+x];}}}
+  function prep(v){if(v.Ls)return;
+    const W=v.W,H=v.H,n=v.idx.length,bd=v.base,A=new Float32Array(W*H),M=new Float32Array(W*H),Ls=new Float32Array(n);
+    for(let k=0;k<n;k++){if(v.pm[k]<40)continue;const i=v.idx[k],j=i*4;const L=.299*bd[j]+.587*bd[j+1]+.114*bd[j+2];Ls[k]=L;A[i]=L;M[i]=1;}
+    const A2=A.slice(),M2=M.slice();
+    for(let p=0;p<2;p++){boxBlur(A,W,H,11);boxBlur(M,W,H,11);boxBlur(A2,W,H,30);boxBlur(M2,W,H,30);}
+    const Lb=new Float32Array(n),Lw=new Float32Array(n),tmp=[];
+    for(let k=0;k<n;k++){const i=v.idx[k],j=i*4;if(!Ls[k])Ls[k]=.299*bd[j]+.587*bd[j+1]+.114*bd[j+2];Lb[k]=M[i]>1e-3?A[i]/M[i]:Ls[k];Lw[k]=M2[i]>1e-3?A2[i]/M2[i]:Lb[k];if(v.pm[k]>200&&!(k%4))tmp.push(Lb[k]);}
+    tmp.sort((a,b)=>a-b);v.B2=tmp[Math.floor(tmp.length*.5)]||v.L0;v.B9=tmp[Math.floor(tmp.length*.97)]||255;v.Ls=Ls;v.Lb=Lb;v.Lw=Lw;}
+  const hsh=i=>{i^=i>>>16;i=Math.imul(i,0x7feb352d);i^=i>>>15;i=Math.imul(i,0x846ca68b);i^=i>>>16;return (i>>>0)/4294967296;};
+  const sstep=(a,b,x)=>{let t=(x-a)/(b-a);t=t<0?0:t>1?1:t;return t*t*(3-2*t);};
+  function rotHue(C,deg){const a=deg*Math.PI/180,c=Math.cos(a),s=Math.sin(a),k=1/3,q=Math.sqrt(k);
+    const m=[c+(1-c)*k,k*(1-c)-q*s,k*(1-c)+q*s,k*(1-c)+q*s,c+k*(1-c),k*(1-c)-q*s,k*(1-c)-q*s,k*(1-c)+q*s,c+k*(1-c)];
+    return [m[0]*C[0]+m[1]*C[1]+m[2]*C[2],m[3]*C[0]+m[4]*C[1]+m[5]*C[2],m[6]*C[0]+m[7]*C[1]+m[8]*C[2]].map(x=>x<0?0:x>255?255:x);}
+  /* repinta una vista: color y acabado de la carrocería y color de llantas, con las sombras, juntas y reflejos reales de la foto */
+  function paint(v,col,rim,fin){
+    fin=fin||'metal';if(!col&&fin!=='metal')col='#4a4d52';
+    const key=(col||'-')+(rim||'-')+fin;if(v.cache.has(key))return v.cache.get(key);
     const c=document.createElement('canvas');c.width=v.W;c.height=v.H;const g=c.getContext('2d');
     if(!col&&!rim){g.drawImage(v.im,0,0);}
     else{
-      const d=new Uint8ClampedArray(v.base);const L0=v.L0,top=255/L0;
-      const C=col&&rgb(col),R=rim&&rgb(rim);
-      const lt=C?(.299*C[0]+.587*C[1]+.114*C[2])/255:0,lo=.26+.5*lt;
+      const d=new Uint8ClampedArray(v.base);const C=col&&rgb(col),R=rim&&rgb(rim);
+      if(C)prep(v);
+      const lt=C?(.299*C[0]+.587*C[1]+.114*C[2])/255:0;
+      /* cuánto se ven los reflejos de la sala y las juntas en cada acabado */
+      const F={solido:{rf:1,hi:.75,sh:1,gm:1},metal:{rf:.95,hi:.85,sh:1.18,gm:1.08,fl:1},perla:{rf:.9,hi:.8,sh:1.05,gm:1,pe:1},satin:{rf:.3,hi:.22,sh:.9,gm:1,sat:1,wd:.5,dk:.75},mate:{rf:0,hi:0,sh:1,gm:1,mt:1,wd:.8,dk:.5},cama:{rf:.95,hi:.8,sh:1.1,gm:1,ca:1}}[fin];
+      const Cp=C&&(lt>.7?[255,236,222]:rotHue(C,16)),Cc=C&&(lt>.7?[214,226,246]:rotHue(C,-12));  /* tonos del perlado */
+      const tint=C&&C.map(x=>x+(255-x)*.45);                             /* brillo metálico teñido */
       for(let k=0;k<v.idx.length;k++){
-        const i=v.idx[k]*4,r=d[i],gg=d[i+1],b=d[i+2];const L=.299*r+.587*gg+.114*b;
-        if(C&&v.pm[k]){const a=v.pm[k]/255;const [P1,P2,P3]=v.P;let dif,s;
-          if(L<P2){let u=(L-P1)/(P2-P1);u=u<-.8?-.8:u;dif=u>=0?lo+(1-lo)*Math.pow(u,.85):lo*(1+u*.55);}
-          else{const w=Math.min(1,(L-P2)/(P3-P2+1));dif=1+w*.14;}
-          s=(L-P3)/(255-P3+1);s=s<0?0:s>1?1:s;s=s*s*(3-2*s)*.95;
-          for(let j=0;j<3;j++){const base=C[j]*dif;const nv=base+(255-base)*s;d[i+j]=d[i+j]*(1-a)+nv*a;}}
-        if(R&&v.rm[k]){const a=v.rm[k]/255;const t=Math.min(1.6,L/190);
+        const i=v.idx[k]*4;
+        if(C&&v.pm[k]){const a=v.pm[k]/255;const L=v.Ls[k],Lb=v.Lb[k];
+          let sh=(F.wd?Lb*(1-F.wd)+v.Lw[k]*F.wd:Lb)/v.B2;sh=1+(sh-1)*F.sh*(lt>.55?.62:1);if(lt>.55)sh*=.93;sh=sh<.12?.12:sh>1.7?1.7:sh;if(F.gm!==1)sh=Math.pow(sh,F.gm);
+          const dt=L-Lb;const dk=dt<0?Math.max(-.92,dt/(Lb+18)):0;           /* juntas y sombras finas: siempre */
+          const rf=dt>0?Math.min(1,dt/(255-Lb+1))*F.rf:0;                     /* reflejos nítidos de la sala */
+          const hi=sstep(v.B9*.92,255,L)*F.hi;                                 /* brillos grandes */
+          let cr=C;
+          if(F.pe){const w=sstep(.85,1.35,sh);cr=[0,1,2].map(j=>C[j]*(1-w*.42)+Cp[j]*w*.42);const w2=sstep(.95,.55,sh);cr=cr.map((x,j)=>x*(1-w2*.3)+Cc[j]*w2*.3);}
+          if(F.ca){const xx=(v.idx[k]%v.W)/v.W;cr=rotHue(C,(xx-.5)*85+(sh-1)*80);}
+          const fl=F.fl?hsh(v.idx[k])-.5:0;
+          for(let j=0;j<3;j++){
+            let b=cr[j]*sh*(1+dk*(F.dk||.95));
+            if(F.fl)b*=(1+fl*.1*sstep(.4,1.1,sh))*(1-.16*lt);
+            if(F.mt){b=b*.9+(lt*255-b)*.06;b=Math.max(b,(30+cr[j]*.05)*Math.min(1.25,sh)*(1+dk*.5));b+=(232-b)*sstep(1.05,1.6,sh)*.1;}
+            const top=F.fl?tint[j]:255;
+            let nv=b+(top-b)*Math.min(1,rf*.85+hi);
+            if(F.sat)nv+=(255-nv)*sstep(1.1,1.6,sh)*.12;
+            if(F.fl&&fl>.493&&sh>.85)nv+=(255-nv)*.5*(fl-.493)/.007;   /* chispas del metalizado */
+            d[i+j]=d[i+j]*(1-a)+nv*a;}}
+        if(R&&v.rm[k]){const a=v.rm[k]/255;const j0=i;const L=.299*d[j0]+.587*d[j0+1]+.114*d[j0+2];const t=Math.min(1.6,L/190);
           for(let j=0;j<3;j++){const nv=R[j]*t+(t>1?(255-R[j])*(t-1)*.5:0);d[i+j]=d[i+j]*(1-a)+nv*a;}}
       }
       g.putImageData(new ImageData(d,v.W,v.H),0,0);
     }
-    if(v.cache.size>10)v.cache.delete(v.cache.keys().next().value);
+    if(v.cache.size>12)v.cache.delete(v.cache.keys().next().value);
     v.cache.set(key,c);return c;
   }
   /* coordenadas de la foto original → lienzo normalizado */
@@ -71,8 +109,8 @@ const CarSpin=(()=>{
     load().then(v=>{if(!alive)return;V=v;const l=$('.cs-load',host);l.style.opacity=0;setTimeout(()=>l.remove(),500);dirty=true;opt.onReady&&opt.onReady();}).catch(e=>{console.error(e);$('.cs-load span',host).textContent='No se pudo cargar el coche.';});
     const cacheMode=new Map();
     function lit(v){/* vista pintada + luz ambiente (atardecer / noche) */
-      const p=paint(v,opt.color,opt.rim);if(opt.mode==='estudio')return p;
-      const key=v.id+(opt.color||'-')+(opt.rim||'-')+opt.mode;if(cacheMode.has(key))return cacheMode.get(key);
+      const p=paint(v,opt.color,opt.rim,opt.finish);if(opt.mode==='estudio')return p;
+      const key=v.id+(opt.color||'-')+(opt.rim||'-')+(opt.finish||'metal')+opt.mode;if(cacheMode.has(key))return cacheMode.get(key);
       const c=document.createElement('canvas');c.width=v.W;c.height=v.H;const cg=c.getContext('2d');cg.drawImage(p,0,0);cg.globalCompositeOperation='source-atop';
       if(opt.mode==='noche'){cg.fillStyle='rgba(6,10,24,.66)';cg.fillRect(0,0,v.W,v.H);const gr=cg.createLinearGradient(0,0,0,v.H);gr.addColorStop(0,'rgba(70,110,200,.16)');gr.addColorStop(1,'rgba(0,0,0,0)');cg.fillStyle=gr;cg.fillRect(0,0,v.W,v.H);}
       else{const gr=cg.createLinearGradient(0,0,v.W,v.H*.4);gr.addColorStop(0,'rgba(255,150,70,.30)');gr.addColorStop(.6,'rgba(160,60,30,.22)');gr.addColorStop(1,'rgba(40,10,20,.42)');cg.fillStyle=gr;cg.fillRect(0,0,v.W,v.H);}
@@ -140,5 +178,20 @@ const CarSpin=(()=>{
       destroy(){alive=false;cancelAnimationFrame(raf);ro.disconnect();io.disconnect();host.innerHTML='';host.classList.remove('cs-host');}
     };
   }
-  return {load,paint,mount,mapPt,ORDER,NAMES,COLORS,RIMS,LIGHTS};
+  /* ---------- selector de pintura: acabado + color (lo usan el showroom, la ficha y «Ponlo en tu puerta») ---------- */
+  function paintName(i,fin){const b=COLORS[i][0].replace(' (el suyo)','');return b+' '+FIN_ADJ[fin]+(i===0&&fin==='metal'?' (el suyo)':'');}
+  function picker(host,o={}){
+    const st={i:o.color||0,fin:o.finish||'metal'};const sm=o.small?' sw-sm':'';
+    host.classList.add('pk');
+    host.innerHTML=`<div class="pk-row"><label>Acabado <b class="pk-fn"></b></label><div class="pk-fins">${FINISHES.map(([k,t,d])=>`<button data-fin="${k}" title="${d}"><i class="pk-ball fin-${k}"></i>${t}</button>`).join('')}</div></div>
+      <div class="pk-row"><label>Color <b class="pk-cn"></b></label><div class="swatches pk-sw${sm}">${COLORS.map((c,i)=>`<button style="--c:${c[1]||c[2]}" data-pc="${i}" title="${c[0]}" aria-label="${c[0]}">${i?'':'<i>★</i>'}</button>`).join('')}</div></div>
+      ${o.note===false?'':`<small class="pk-note">Simulación sobre sus fotos reales. De fábrica es Gris volcán metalizado; el resto se consigue con pintura o vinilo en taller.</small>`}`;
+    function ui(){$$('[data-fin]',host).forEach(b=>b.classList.toggle('on',b.dataset.fin===st.fin));$$('[data-pc]',host).forEach(b=>b.classList.toggle('on',+b.dataset.pc===st.i));
+      $('.pk-sw',host).className='swatches pk-sw'+sm+' fin-'+st.fin;$$('.pk-ball',host).forEach(b=>b.style.setProperty('--c',COLORS[st.i][1]||COLORS[st.i][2]));
+      $('.pk-fn',host).textContent=FINISHES.find(f=>f[0]===st.fin)[1];$('.pk-cn',host).textContent=paintName(st.i,st.fin);}
+    host.addEventListener('click',e=>{const f=e.target.closest('[data-fin]'),c=e.target.closest('[data-pc]');if(!f&&!c)return;if(f)st.fin=f.dataset.fin;if(c)st.i=+c.dataset.pc;ui();o.onChange&&o.onChange(api.value);});
+    const api={get value(){return {color:COLORS[st.i][1],hex:COLORS[st.i][1]||COLORS[st.i][2],finish:st.fin,idx:st.i,name:paintName(st.i,st.fin)};},set(i,fin){if(i!=null)st.i=i;if(fin)st.fin=fin;ui();}};
+    ui();return api;
+  }
+  return {load,paint,mount,mapPt,picker,paintName,ORDER,NAMES,COLORS,RIMS,LIGHTS,FINISHES,FIN_ADJ};
 })();

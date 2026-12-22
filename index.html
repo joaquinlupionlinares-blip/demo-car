@@ -31,7 +31,7 @@
       <a data-scroll="contacto">Visítanos</a>
     </nav>
     <div class="w-head-r">
-      <button class="icon-btn" id="favBtn" title="Tus favoritos">♥<i id="favCount" hidden>0</i></button>
+      <button class="icon-btn" id="favBtn" title="Los que te gustan">♥<i id="favCount" hidden>0</i></button>
       <button class="btn btn-acc btn-sm" data-act="book-any">Reservar prueba</button>
       <button class="icon-btn burger" id="burger" aria-label="Menú">☰</button>
     </div>
@@ -135,7 +135,7 @@
       <span class="kicker">Showroom · coche real</span>
       <h2>Gíralo. Píntalo.<br>Enamórate.</h2>
       <p>Es el <b>Porsche Macan S</b> que tenemos en stock, con sus fotos reales. Arrástralo para darle la vuelta y míralo en otro color antes de venir.</p>
-      <div class="sr-group"><label>Color <b id="srColorName">Gris volcán (el suyo)</b></label><div class="swatches" id="srColors"></div></div>
+      <div class="sr-group" id="srPaint"></div>
       <div class="sr-group"><label>Llantas <b id="srRimName">Bicolor original</b></label><div class="swatches sw-sm" id="srRims"></div></div>
       <div class="sr-group"><label>Luz</label><div class="seg seg-dark" id="srEnv"><button class="on" data-v="estudio">☀ Estudio</button><button data-v="atardecer">🌇 Atardecer</button><button data-v="noche">🌙 Noche</button></div></div>
       <div class="sr-group"><label>Mirar</label><div class="seg seg-dark" id="srCam"><button data-v="02">Frente</button><button data-v="04" class="on">Lado</button><button data-v="22">Detrás</button><button data-v="dentro">Dentro</button></div></div>
@@ -206,7 +206,7 @@
     <div class="ficha-bar">
       <button class="btn btn-ghost" data-act="ficha-close">← Volver</button>
       <div class="fb-title" id="fbTitle"></div>
-      <div class="fb-r"><button class="icon-btn" id="fbFav" title="Favorito">♥</button><button class="icon-btn" data-act="share" title="Compartir">⤴</button><button class="btn btn-acc btn-sm" data-act="ficha-book">Reservar prueba</button></div>
+      <div class="fb-r"><button class="icon-btn" id="fbFav" title="Me gusta">♥</button><button class="icon-btn" data-act="share" title="Compartir">⤴</button><button class="btn btn-acc btn-sm" data-act="ficha-book">Reservar prueba</button></div>
     </div>
     <div class="ficha-scroll" id="fichaScroll"><div class="ficha-in" id="fichaIn"></div></div>
   </div>
@@ -270,6 +270,7 @@
 <div class="live-pop" id="livePop"></div>
 
 <script src="assets/js/core.js"></script>
+<script src="assets/js/likes.js"></script>
 <script src="assets/js/web.js"></script>
 <script src="assets/js/spin.js"></script>
 <script src="assets/js/hero.js"></script>
@@ -279,6 +280,7 @@
 <script src="assets/js/ia.js"></script>
 <script src="assets/js/bo.js"></script>
 <script src="assets/js/bo2.js"></script>
+<script src="assets/js/interes.js"></script>
 <script src="assets/js/roles.js"></script>
 </body>
 </html>
