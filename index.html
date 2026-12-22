@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>DEMO-CAR · Web y trastienda</title>
+<meta name="description" content="Demo interactiva: la web que ven los clientes y la trastienda del concesionario en una sola página.">
+<meta name="theme-color" content="#07080a">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23ff4b2b'/%3E%3Cpath d='M14 40l8-14h20l8 14z' fill='%23fff'/%3E%3Ccircle cx='22' cy='42' r='5' fill='%23111'/%3E%3Ccircle cx='42' cy='42' r='5' fill='%23111'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/css/demo.css">
+</head>
+<body class="mode-web">
+
+<!-- ===================== CONMUTADOR WEB / TRASTIENDA ===================== -->
+<div id="modeSwitch" role="tablist" aria-label="Cambiar de vista">
+  <button class="on" data-mode="web" role="tab"><span class="ms-ico">👁</span><span>Web del cliente</span></button>
+  <button data-mode="bo" role="tab"><span class="ms-ico">⚙</span><span>Trastienda</span><i class="ms-badge" id="boBadge" hidden>0</i></button>
+</div>
+
+<!-- =============================================================== -->
+<!-- ===================== WEB DEL CLIENTE ========================= -->
+<!-- =============================================================== -->
+<div id="appWeb">
+  <header class="w-head" id="wHead">
+    <a class="brand" href="#top" data-scroll="top"><span class="brand-mark"></span><b>DEMO</b><i>-CAR</i></a>
+    <nav class="w-nav" id="wNav">
+      <a data-scroll="stock">Coches</a>
+      <a data-scroll="showroom">Showroom 3D</a>
+      <a data-scroll="match">Encuentra el tuyo</a>
+      <a data-scroll="cambio">Cambia el tuyo</a>
+      <a data-scroll="opiniones">Opiniones</a>
+      <a data-scroll="contacto">Contacto</a>
+    </nav>
+    <div class="w-head-r">
+      <button class="icon-btn" id="favBtn" title="Tus favoritos">♥<i id="favCount" hidden>0</i></button>
+      <button class="btn btn-acc btn-sm" data-act="book-any">Reservar prueba</button>
+      <button class="icon-btn burger" id="burger" aria-label="Menú">☰</button>
+    </div>
+  </header>
+
+  <!-- PORTADA: GARAJE A OSCURAS -->
+  <section class="gx" id="top">
+    <div class="gx-sticky" id="gxSticky">
+      <canvas id="gxCanvas" aria-label="Garaje con un coche deportivo en 3D"></canvas>
+      <div class="gx-static-bg"><img src="assets/fotos/macan-04.jpg" alt=""></div>
+      <div class="gx-dark" aria-hidden="true"></div>
+      <div class="gx-glare" aria-hidden="true"></div>
+      <div class="gx-flare" id="gxFlare" aria-hidden="true"><i></i><i></i></div>
+      <div class="gx-intro" id="gxIntro">
+        <span class="gx-tag">DEMO-CAR · Garaje 01 · 23:47</span>
+        <p>Shh… estás dentro.</p>
+        <small><span class="gx-torch"></span><span class="only-fine">Mueve el ratón: es tu linterna</span><span class="only-coarse">Mueve el móvil o el dedo: es tu linterna</span></small>
+      </div>
+      <button class="gx-ignite" id="gxIgnite" hidden aria-label="Mantén pulsado para arrancar el coche">
+        <svg viewBox="0 0 120 120" aria-hidden="true"><circle class="bg" cx="60" cy="60" r="54"/><circle class="fg" cx="60" cy="60" r="54"/></svg>
+        <span><b>START</b><small>ENGINE</small></span>
+        <em>Mantén pulsado para arrancar</em>
+      </button>
+      <div class="gx-copy" id="gxCopy">
+        <div class="hero-kicker"><span class="dot-live"></span> <b id="liveViewers">23</b> personas en el garaje ahora mismo</div>
+        <h1>Esto no es una web.<br><span class="grad">Es tu garaje.</span></h1>
+        <p class="hero-sub">Enciéndelo, rodéalo, ponlo en la puerta de tu casa y descubre cuánto te cuesta cambiar el tuyo. Sin moverte del sofá.</p>
+        <div class="hero-cta">
+          <button class="btn btn-acc btn-lg" data-scroll="cambio">🔑 ¿Cuánto me cuesta cambiar el mío?</button>
+          <button class="btn btn-glass btn-lg" data-act="ar-open">📱 Ponlo en tu puerta</button>
+        </div>
+        <div class="gx-links"><button class="link" data-scroll="stock">Ver los coches</button><span>·</span><button class="link" data-act="quiz">✦ Encuéntralo en 3 preguntas</button></div>
+      </div>
+      <button class="gx-rev" id="gxRev" hidden aria-label="Mantén pulsado para acelerar"><b>ACELERA</b><small>mantén pulsado</small></button>
+      <div class="gx-caps" aria-hidden="true">
+        <div class="gx-cap l" data-a=".13" data-b=".31"><b>150</b><span>puntos revisados<br>y el informe firmado</span></div>
+        <div class="gx-cap r" data-a=".32" data-b=".49"><b>12 meses</b><span>de garantía,<br>ampliable a 36</span></div>
+        <div class="gx-cap l" data-a=".5" data-b=".67"><b>0 €</b><span>entrega en tu casa<br>en toda España</span></div>
+        <div class="gx-cap r" data-a=".68" data-b=".85"><b>4,9 ★</b><span>312 opiniones<br>de clientes reales</span></div>
+        <div class="gx-cap c" data-a=".9" data-b="1.2"><b>Ahora, elige el tuyo.</b></div>
+      </div>
+      <div class="gx-ui"><button class="pbtn pulse" id="gxSound">🔈 Toca para oír el garaje</button><button class="pbtn" id="gxSkip">Encender luces →</button></div>
+      <div class="gx-scroll" id="gxScroll">Baja despacio<i></i></div>
+    </div>
+  </section>
+
+  <!-- LA MATRÍCULA MÁGICA -->
+  <section class="w-sec cx" id="cambio">
+    <div class="cx-head">
+      <span class="kicker">La matrícula mágica</span>
+      <h2>Escribe la matrícula de tu coche.<br><span class="grad">Mira en qué se convierte.</span></h2>
+      <p class="sec-sub">Lo tasamos al momento, lo usamos de entrada y te decimos la diferencia real al mes. Sin llamadas y sin compromiso.</p>
+    </div>
+    <form class="cx-form-plate" id="cxForm" novalidate>
+      <div class="plate cx-plate"><div class="eu">E</div><input id="cxPlate" maxlength="8" placeholder="0000 XXX" autocomplete="off" spellcheck="false" aria-label="Matrícula de tu coche"></div>
+      <button class="btn btn-acc btn-lg">Transformar ✨</button>
+    </form>
+    <div class="cx-try">¿No la tienes a mano? Prueba con <button class="link" data-cx="4821 JKL">4821 JKL</button> · <button class="link" data-cx="1290 GHT">1290 GHT</button> · <button class="link" data-cx="7703 LMB">7703 LMB</button></div>
+    <div class="cx-stage" id="cxStage" hidden></div>
+  </section>
+
+  <!-- STOCK -->
+  <section class="w-sec" id="stock">
+    <div class="sec-head">
+      <div>
+        <span class="kicker">Stock en tiempo real</span>
+        <h2>Coches disponibles</h2>
+        <p class="sec-sub">Cada coche con fotos reales, historial verificado y precio cerrado. Sin letra pequeña.</p>
+      </div>
+      <div class="stock-tools">
+        <div class="seg" id="priceMode"><button class="on" data-v="precio">Precio</button><button data-v="cuota">Cuota/mes</button></div>
+        <select id="sortSel" aria-label="Ordenar">
+          <option value="dest">Destacados</option><option value="pa">Precio: de menor a mayor</option><option value="pd">Precio: de mayor a menor</option><option value="km">Menos kilómetros</option><option value="new">Más nuevos</option>
+        </select>
+      </div>
+    </div>
+    <div class="smart-search glass" id="smartSearch">
+        <div class="ss-field">
+          <label>Tipo</label>
+          <div class="ss-chips" id="ssTipo">
+            <button class="on" data-v="">Todos</button><button data-v="SUV">SUV</button><button data-v="Berlina">Berlina</button><button data-v="Compacto">Compacto</button><button data-v="Eléctrico">Eléctrico</button>
+          </div>
+        </div>
+        <div class="ss-field ss-range">
+          <label>Cuota máxima <b id="ssCuotaTxt">900 €/mes</b></label>
+          <input type="range" id="ssCuota" min="200" max="900" step="25" value="900">
+        </div>
+        <button class="btn btn-acc" id="ssGo">Ver <b id="ssCount">8</b> coches</button>
+      </div>
+    <div class="chips" id="stockChips">
+      <button class="on" data-v="">Todos</button><button data-v="SUV">SUV</button><button data-v="Berlina">Berlina</button><button data-v="Compacto">Compacto</button><button data-v="Eléctrico">Eléctrico</button><button data-v="Híbrido">Híbrido</button><button data-v="ECO0">Etiqueta ECO / 0</button>
+    </div>
+    <div class="grid-cars" id="carGrid"></div>
+    <p class="empty-note" id="carEmpty" hidden>No hay coches con esos filtros. <button class="link" data-act="clear-filters">Quitar filtros</button> o <button class="link" data-act="alert-me">avísame cuando entre uno</button>.</p>
+  </section>
+
+  <!-- SHOWROOM 3D -->
+  <section class="showroom" id="showroom">
+    <div class="sr-copy">
+      <span class="kicker">Nuevo · Showroom 3D</span>
+      <h2>Gíralo. Píntalo.<br>Enamórate.</h2>
+      <p>Configura el color, las llantas y la luz como si estuvieras delante. Arrastra para girarlo, acerca con la rueda y entra a mirar el puesto de conducción.</p>
+      <div class="sr-group"><label>Color de carrocería <b id="srColorName">Rosso Corsa</b></label><div class="swatches" id="srColors"></div></div>
+      <div class="sr-group"><label>Llantas</label><div class="swatches sw-sm" id="srRims"></div></div>
+      <div class="sr-group"><label>Luz del estudio</label><div class="seg seg-dark" id="srEnv"><button class="on" data-v="estudio">Estudio</button><button data-v="atardecer">Atardecer</button><button data-v="noche">Noche</button></div></div>
+      <div class="sr-group"><label>Cámara</label><div class="seg seg-dark" id="srCam"><button data-v="frente">Frente</button><button data-v="lado">Lateral</button><button data-v="detras">Trasera</button><button data-v="dentro">Dentro</button></div></div>
+      <p class="sr-note">Modelo 3D de muestra. Para coches nuevos o km 0 se usa el del fabricante; los de ocasión se escanean con una app de escaneo 3D.</p>
+    </div>
+    <div class="sr-stage" id="srStage">
+      <canvas id="srCanvas"></canvas>
+      <div class="sr-loading" id="srLoading"><div class="spinner"></div><span>Preparando el showroom…</span></div>
+      <div class="sr-hud">
+        <button class="pbtn" id="srSpin">⏸ Girar</button>
+        <button class="pbtn" id="srDrive">▶ Ruedas en marcha</button>
+        <button class="pbtn" id="srShot">📸 Guardar foto</button>
+        <button class="pbtn pbtn-acc" data-act="ar-open">📱 Ponlo en tu puerta</button>
+        <button class="pbtn" id="srFs">⛶</button>
+      </div>
+      <div class="sr-hint" id="srHint">Arrastra para girar · rueda para acercar</div>
+    </div>
+  </section>
+
+  <!-- ENCUENTRA TU COCHE -->
+  <section class="w-sec match" id="match">
+    <div class="match-card">
+      <div class="match-l">
+        <span class="kicker">Asesor inteligente</span>
+        <h2>Tu coche ideal en 3 preguntas</h2>
+        <p>La IA cruza tu respuesta con el stock real y te dice cuál encaja más contigo, y por qué. Tarda 20 segundos.</p>
+        <button class="btn btn-acc btn-lg" data-act="quiz">Empezar ✦</button>
+      </div>
+      <div class="match-r" aria-hidden="true">
+        <div class="mm-bubble b1">¿Para qué lo vas a usar?</div>
+        <div class="mm-bubble b2 me">Familia y viajes 🧳</div>
+        <div class="mm-bubble b3">Te encajan 3 coches. El mejor: <b>Volvo XC40</b> · 96 %</div>
+        <div class="mm-ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" class="ring-bg"/><circle cx="60" cy="60" r="52" class="ring-fg"/></svg><b>96%</b></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TASACIÓN -->
+  <section class="w-sec tasa" id="tasacion">
+    <div class="tasa-grid">
+      <div>
+        <span class="kicker">Tasación al instante</span>
+        <h2>¿Cuánto vale tu coche?</h2>
+        <p class="sec-sub">Escribe la matrícula y te damos un precio orientativo ahora. Si lo traes en 7 días, lo respetamos.</p>
+        <ul class="ticks"><li>Precio basado en ventas reales de tu zona</li><li>Lo descontamos del coche que compres</li><li>Pago en 24 h si solo quieres vender</li></ul>
+      </div>
+      <div class="tasa-box glass" id="tasaBox"></div>
+    </div>
+  </section>
+
+  <!-- POR QUÉ -->
+  <section class="w-sec why">
+    <div class="why-grid">
+      <div class="why-card"><i>🔍</i><h3>150 puntos revisados</h3><p>Mecánica, carrocería, electrónica e interior. Te damos el informe firmado.</p></div>
+      <div class="why-card"><i>🛡</i><h3>12 meses de garantía</h3><p>Ampliable a 36. Con taller en toda España.</p></div>
+      <div class="why-card"><i>📋</i><h3>Kilómetros certificados</h3><p>Historial de revisiones e ITV de cada coche, a la vista en su ficha.</p></div>
+      <div class="why-card"><i>🚚</i><h3>Te lo llevamos a casa</h3><p>Y si en 14 días no te convence, lo devuelves.</p></div>
+    </div>
+  </section>
+
+  <!-- OPINIONES -->
+  <section class="w-sec" id="opiniones">
+    <div class="sec-head">
+      <div><span class="kicker">4,9 ★ de media</span><h2>Lo que dicen nuestros clientes</h2></div>
+      <div class="rev-nav"><button class="icon-btn" id="revPrev">‹</button><button class="icon-btn" id="revNext">›</button></div>
+    </div>
+    <div class="rev-track" id="revTrack"></div>
+  </section>
+
+  <!-- CONTACTO -->
+  <section class="w-sec contact" id="contacto">
+    <div class="contact-grid">
+      <div>
+        <span class="kicker">Ven a vernos</span>
+        <h2>Te esperamos con el coche preparado</h2>
+        <p class="sec-sub">Reserva antes y lo tendrás limpio, con depósito lleno y la documentación lista. Sin esperas.</p>
+        <div class="hours" id="hours"></div>
+        <div class="contact-btns">
+          <button class="btn btn-acc" data-act="book-any">Reservar visita</button>
+          <button class="btn btn-glass" data-act="chat">💬 Hablar ahora</button>
+        </div>
+      </div>
+      <div class="map" aria-label="Mapa de ejemplo">
+        <svg viewBox="0 0 600 380" preserveAspectRatio="xMidYMid slice"><defs><pattern id="mgrid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="rgba(255,255,255,.05)"/></pattern></defs><rect width="600" height="380" fill="#0e1014"/><rect width="600" height="380" fill="url(#mgrid)"/><path d="M-10 250 C120 230 200 120 330 140 S520 60 620 90" stroke="#1f2430" stroke-width="26" fill="none"/><path d="M-10 250 C120 230 200 120 330 140 S520 60 620 90" stroke="#2a3140" stroke-width="2" stroke-dasharray="10 12" fill="none"/><path d="M180 -10 L260 400" stroke="#1a1e27" stroke-width="16"/><path d="M420 -10 C400 120 470 260 440 400" stroke="#1a1e27" stroke-width="12"/></svg>
+        <div class="map-pin"><span></span><b>DEMO-CAR</b><small>A 2 min de la salida 14</small></div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="w-foot">
+    <div class="brand"><span class="brand-mark"></span><b>DEMO</b><i>-CAR</i></div>
+    <p>Demo interactiva. Coches, precios, opiniones y personas son de ejemplo.</p>
+    <p class="cred" id="credits"></p>
+  </footer>
+
+  <!-- FICHA DEL COCHE (pantalla completa) -->
+  <div class="ficha" id="ficha" hidden>
+    <div class="ficha-bar">
+      <button class="btn btn-ghost" data-act="ficha-close">← Volver</button>
+      <div class="fb-title" id="fbTitle"></div>
+      <div class="fb-r"><button class="icon-btn" id="fbFav" title="Favorito">♥</button><button class="icon-btn" data-act="share" title="Compartir">⤴</button><button class="btn btn-acc btn-sm" data-act="ficha-book">Reservar prueba</button></div>
+    </div>
+    <div class="ficha-scroll" id="fichaScroll"><div class="ficha-in" id="fichaIn"></div></div>
+  </div>
+
+  <!-- BANDEJA DE COMPARAR -->
+  <div class="cmp-tray" id="cmpTray" hidden><div class="cmp-items" id="cmpItems"></div><button class="btn btn-acc btn-sm" data-act="compare">Comparar</button><button class="icon-btn" data-act="cmp-clear" title="Vaciar">✕</button></div>
+
+  <!-- CHAT IA -->
+  <button class="chat-fab" id="chatFab" aria-label="Abrir el asistente"><span class="cf-ico">✦</span><span class="cf-txt">¿Te ayudo a elegir?</span><i class="cf-dot"></i></button>
+  <div class="chat" id="chat" hidden>
+    <div class="chat-head"><div class="chat-av">L</div><div><b>Lía · asistente de DEMO-CAR</b><small><span class="dot-live"></span> Responde al momento, 24 h</small></div><button class="icon-btn" id="chatClose" aria-label="Cerrar">✕</button></div>
+    <div class="chat-body" id="chatBody"></div>
+    <div class="chat-quick" id="chatQuick"></div>
+    <form class="chat-in" id="chatForm" autocomplete="off"><input id="chatInput" placeholder="Escribe tu pregunta…" aria-label="Mensaje"><button class="btn btn-acc btn-sm" type="submit">Enviar</button></form>
+  </div>
+</div>
+
+<!-- =============================================================== -->
+<!-- ========================= TRASTIENDA ========================== -->
+<!-- =============================================================== -->
+<div id="appBo" hidden>
+  <aside class="bo-side" id="boSide">
+    <div class="brand bo-brand"><span class="brand-mark"></span><b>DEMO</b><i>-CAR</i><small>Trastienda</small></div>
+    <nav class="bo-nav" id="boNav">
+      <button data-v="inicio" class="on"><i>◎</i>Inicio</button>
+      <button data-v="leads"><i>⚡</i>Clientes<em id="nLeads"></em></button>
+      <button data-v="agenda"><i>▦</i>Agenda<em id="nCitas"></em></button>
+      <button data-v="equipo"><i>☷</i>Equipo<em id="nChat"></em></button>
+      <button data-v="stock"><i>⛟</i>Stock</button>
+      <div class="bo-nav-sep">Captación</div>
+      <button data-v="redes"><i>◈</i>Redes sociales</button>
+      <button data-v="campanas"><i>➚</i>Campañas</button>
+      <button data-v="ia"><i>✦</i>Agente IA<em id="nIa"></em></button>
+      <button data-v="resenas"><i>★</i>Reseñas<em id="nRes"></em></button>
+      <button data-v="tasaciones"><i>⇄</i>Tasaciones<em id="nTas"></em></button>
+    </nav>
+    <div class="bo-me"><div class="avatar" style="background:#ff4b2b">M</div><div><b>Marta Ruiz</b><small>Gerente</small></div></div>
+  </aside>
+  <div class="bo-main">
+    <header class="bo-top">
+      <button class="icon-btn bo-burger" id="boBurger" aria-label="Menú">☰</button>
+      <div class="bo-search"><span>⌕</span><input id="boSearch" placeholder="Busca un cliente, un coche o una cita…"><div class="bo-search-res" id="boSearchRes" hidden></div></div>
+      <div class="bo-top-r">
+        <span class="bo-clock" id="boClock"></span>
+        <button class="icon-btn bell" id="bellBtn" title="Avisos">🔔<i id="bellCount" hidden>0</i></button>
+        <div class="bell-pop" id="bellPop" hidden></div>
+      </div>
+    </header>
+    <main class="bo-view" id="boView"></main>
+  </div>
+</div>
+
+<!-- ===================== COMUNES ===================== -->
+<div class="drawer-bg" id="drawerBg" hidden></div>
+<aside class="drawer" id="drawer" hidden><button class="icon-btn drawer-x" data-act="drawer-close" aria-label="Cerrar">✕</button><div id="drawerIn"></div></aside>
+<div class="modal-bg" id="modalBg" hidden><div class="modal" id="modal" role="dialog" aria-modal="true"><button class="icon-btn modal-x" data-act="modal-close" aria-label="Cerrar">✕</button><div id="modalIn"></div></div></div>
+<div class="toast" id="toast"></div>
+<div class="live-pop" id="livePop"></div>
+
+<script src="assets/js/core.js"></script>
+<script src="assets/js/web.js"></script>
+<script src="assets/js/car-kit.js"></script>
+<script src="assets/js/hero.js"></script>
+<script src="assets/js/cambio.js"></script>
+<script src="assets/js/showroom.js"></script>
+<script src="assets/js/ar.js"></script>
+<script src="assets/js/ia.js"></script>
+<script src="assets/js/bo.js"></script>
+<script src="assets/js/bo2.js"></script>
+</body>
+</html>
