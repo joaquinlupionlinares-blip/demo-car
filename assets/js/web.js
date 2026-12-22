@@ -52,7 +52,8 @@ function carCard(c,i){
     <div class="car-img"><img src="${c.img}" alt="${esc(c.nombre)}" loading="lazy"><div class="car-shine"></div>
       <div class="badges">${b.join('')}</div>
       <button class="fav ${FAVS.has(c.id)?'on':''}" data-id="${c.id}" aria-label="Favorito">♥</button>
-      <div class="car-view">👁 ${vistasHoy(c)} personas lo han visto hoy</div></div>
+      <div class="car-view">👁 ${vistasHoy(c)} hoy</div>
+      <button class="car-eng" data-eng="${c.id}" aria-label="Oír el motor del ${esc(c.nombre)}"><span class="eq"><i></i><i></i><i></i></span>${c.ev?'Oír eléctrico':'Oír motor'}</button></div>
     <div class="car-b">
       <div class="car-t"><h3>${esc(c.nombre)}<small>${esc(c.version)}</small></h3>${etqHtml(c.etq)}</div>
       <div class="car-specs"><span>${c.ano}</span><span>${num(c.km)} km</span><span>${c.cv} CV</span><span>${esc(c.comb)}</span></div>
@@ -70,6 +71,7 @@ function updateSmartCount(){const n=CARS.filter(c=>(!F.tipo||c.tags.includes(F.t
 $('#carGrid').addEventListener('click',e=>{
   const fav=e.target.closest('.fav');if(fav){e.stopPropagation();toggleFav(fav.dataset.id);return;}
   if(e.target.closest('.cmp-chk'))return;
+  const eng=e.target.closest('[data-eng]');if(eng){e.stopPropagation();Ficha.open(eng.dataset.eng,'motor');return;}
   const card=e.target.closest('.car');if(card)Ficha.open(card.dataset.id);
 });
 $('#carGrid').addEventListener('change',e=>{const c=e.target.closest('[data-cmp]');if(c)toggleCmp(c.dataset.cmp,c.checked);});
@@ -118,19 +120,20 @@ ACT['compare']=()=>{
   <p class="mut" style="font-size:13px;margin-top:14px">★ Mejor valor de la comparativa.</p>`,{wide:true});
 };
 ACT['open-car']=a=>{closeModal();Ficha.open(a.dataset.id);};
+ACT['engine']=a=>{closeModal();Ficha.open(a.dataset.id,'motor');};
 
 /* =====================================================================
    FICHA DEL COCHE
    ===================================================================== */
 const Ficha={car:null,cleanup:[],
-  open(id){
+  open(id,tab){
     const c=carById(id);if(!c)return;
     this.close(true);this.car=c;
     $('#fbTitle').innerHTML=`${esc(c.nombre)} <small>${c.ano} · ${num(c.km)} km · ${eur(c.precio)}</small>`;
     $('#fichaIn').innerHTML=fichaHtml(c);
     $('#ficha').hidden=false;document.body.style.overflow='hidden';$('#fichaScroll').scrollTop=0;
     updateFavUI();fillAll($('#ficha'));
-    initGallery(c);initFinance(c);initCost(c);initGarage(c);
+    initGallery(c,tab);initFinance(c);initCost(c);initGarage(c);initFit(c);initTrip(c);initFNav();
     renderBooking($('#fBook'),c);
     setTimeout(()=>$$('#ficha .meter i').forEach(m=>m.style.width=m.dataset.w+'%'),200);
     history.replaceState(null,'','#coche='+c.id);
@@ -149,7 +152,7 @@ ACT['share']=async()=>{const c=Ficha.car;const url=location.href.split('#')[0]+(
 
 function fichaHtml(c){
   const st=estado(c.id);
-  const tabs=[['fotos','📷 Fotos'],['int','🔄 Interior 360°']];if(c.tour)tabs.splice(1,0,['tour','📍 Recorrido']);tabs.push(['motor',c.ev?'⚡ Sonido eléctrico':'🔊 Escucha el motor']);
+  const tabs=[['fotos','📷 Fotos'],['int','🪑 Interior 360°']];if(c.tour){tabs.splice(1,0,['spin','🔄 Gíralo y píntalo'],['tour','📍 Recorrido']);}tabs.push(['motor',c.ev?'⚡ Sonido':'🔊 Motor']);
   const hist=passport(c);
   return `
   <div class="f-top">
@@ -157,6 +160,7 @@ function fichaHtml(c){
       <div class="f-media">
         <div class="f-tabs" id="fTabs">${tabs.map(([k,t],i)=>`<button data-t="${k}" class="${i?'':'on'}">${t}</button>`).join('')}</div>
         <div class="f-pane" id="fPane"></div>
+        <button class="engine-cta big f-eng" data-t="motor"><span class="eq"><i></i><i></i><i></i><i></i></span><span class="ec-t"><b>${c.ev?'Escucha cómo suena':'Escucha su motor'}</b><small>${c.motor==='macan'?'Sonido real grabado':c.ev?'Así suena en marcha':'Arráncalo y acelera'}</small></span></button>
       </div>
       <div class="gal-thumbs" id="galThumbs" ${c.fotos.length<2?'hidden':''}>${c.fotos.map((f,i)=>`<img src="${f}" data-i="${i}" alt="" loading="lazy">`).join('')}</div>
     </div>
@@ -180,7 +184,9 @@ function fichaHtml(c){
     </div>
   </div>
 
-  <div class="f-sec"><h2>Pasaporte del coche</h2>
+  <nav class="f-nav" id="fNav"><button data-s="fSecPass">Historial</button><button data-s="fSecNum">Tus números</button><button data-s="fSecFit">¿Te cabe?</button><button data-s="fSecTrip">¿Hasta dónde?</button><button data-s="fBookSec" class="acc">Reservar prueba</button></nav>
+
+  <div class="f-sec" id="fSecPass"><h2>Pasaporte del coche</h2>
     <div class="f-grid2">
       <div class="panel"><div class="passport-head"><span class="pp-badge">✓ Kilómetros certificados</span><span class="pp-badge">✓ Sin accidentes</span><span class="pp-badge">✓ ${c.prop} propietario${c.prop>1?'s':''}</span></div>
         <div class="timeline">${hist.map(h=>`<div class="tl"><b>${esc(h[0])}</b><small>${esc(h[1])}</small></div>`).join('')}</div></div>
@@ -189,11 +195,17 @@ function fichaHtml(c){
         <button class="btn btn-dark btn-sm" data-act="informe">📄 Ver informe de ejemplo</button></div>
     </div></div>
 
-  <div class="f-sec"><h2>Hazte tus números</h2>
+  <div class="f-sec" id="fSecNum"><h2>Hazte tus números</h2>
     <div class="f-grid2">
       <div class="panel" id="fFin"></div>
       <div class="panel" id="fCost"></div>
     </div></div>
+
+  <div class="f-sec" id="fSecFit"><h2>¿Te cabe tu vida?</h2><p class="sec-sub f-sub">Dinos con quién vas y qué llevas. Te decimos si cabe y cómo.</p>
+    <div class="panel fit" id="fFit"></div></div>
+
+  <div class="f-sec" id="fSecTrip"><h2>¿Hasta dónde llegas?</h2><p class="sec-sub f-sub">Elige un viaje y mira lo que te cuesta y cuántas paradas haces.</p>
+    <div class="panel trip" id="fTrip"></div></div>
 
   <div class="f-sec"><h2>¿Cabe en tu garaje?</h2>
     <div class="f-grid2">
@@ -205,7 +217,8 @@ function fichaHtml(c){
 
   <div class="f-sec" id="fBookSec"><h2>Reserva tu prueba</h2><div class="panel" id="fBook"></div></div>
 
-  <div class="f-sec"><h2>También te puede gustar</h2><div class="similar">${similares(c).map(simCard).join('')}</div></div>`;
+  <div class="f-sec"><h2>También te puede gustar</h2><div class="similar">${similares(c).map(simCard).join('')}</div></div>
+  <div class="f-mbar"><div><b>${eur(c.precio)}</b><small>o ${eur(c.cuota)}/mes</small></div><button class="btn btn-glass btn-sm" data-act="chat-car">💬</button><button class="btn btn-acc btn-sm" data-act="ficha-book">Reservar prueba</button></div>`;
 }
 function simCard(c){return `<div class="sim" data-act="open-car" data-id="${c.id}"><img src="${c.img}" alt="" loading="lazy"><div><b>${esc(c.nombre)}</b><small>${c.ano} · ${num(c.km)} km · ${eur(c.precio)}</small></div></div>`;}
 function similares(c){return CARS.filter(x=>x.id!==c.id).map(x=>({x,s:(x.tipo===c.tipo?0:1)+Math.abs(x.precio-c.precio)/20000})).sort((a,b)=>a.s-b.s).slice(0,3).map(o=>o.x);}
@@ -233,7 +246,7 @@ document.addEventListener('submit',e=>{if(e.target.id!=='resForm')return;e.preve
 ACT['chat-car']=()=>IA.open({car:Ficha.car});
 
 /* ---------- galería, recorrido, 360°, motor ---------- */
-function initGallery(c){
+function initGallery(c,tab0){
   let gi=0,light='dia',tab='fotos',media=null;
   const pane=$('#fPane');
   const kill=()=>{if(media){media.destroy();media=null;}};
@@ -262,25 +275,29 @@ function initGallery(c){
   const k1=i=>i+1;
   function setTab(t){
     kill();tab=t;$$('#fTabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
-    pane.classList.toggle('tall-m',t==='motor');
+    pane.classList.toggle('tall-m',t==='motor');$('.f-media').classList.toggle('no-eng',t==='motor');
     if(t==='fotos')showFotos();
     else if(t==='tour')showTour(0);
     else if(t==='int'){pane.className='f-pane';pane.innerHTML=`<div class="pano-wrap"><canvas></canvas><div class="pano-load"><div style="display:flex;flex-direction:column;align-items:center;gap:12px"><div class="spinner"></div>Cargando el interior 360°…</div></div>
       <div class="pano-ui"><button class="pbtn" data-p="auto">⏸ Giro automático</button><button class="pbtn" data-p="fs">⛶ Pantalla completa</button><div class="pano-tag">${c.tour?'Interior de muestra':'Interior de muestra (otro coche)'}: con cámara 360°, cada coche lleva el suyo.</div></div></div>`;media=Pano.mount($('.pano-wrap',pane));}
     else if(t==='motor'){pane.className='f-pane tall-m';media=Engine.mount(pane,c);}
+    else if(t==='spin'){pane.className='f-pane f-spin';pane.innerHTML=`<div class="f-spin-host"></div><div class="f-spin-col"><small>Pruébalo en otro color</small><div class="swatches sw-sm">${CarSpin.COLORS.map((k,i)=>`<button style="background:${k[1]||k[2]}" data-sc="${i}" class="${i?'':'on'}" title="${k[0]}"></button>`).join('')}</div></div><div class="f-spin-hint">👆 Arrastra para darle la vuelta</div>`;
+      media=CarSpin.mount($('.f-spin-host',pane),{start:1,hot:Showroom.HOT||[]});}
   }
   $('#fTabs').onclick=e=>{const b=e.target.closest('button');if(b)setTab(b.dataset.t);};
   pane.onclick=e=>{
     const g=e.target.closest('[data-g]');if(g){go(+g.dataset.g);return;}
     const l=e.target.closest('[data-l]');if(l){light=l.dataset.l;showFotos();return;}
     const h=e.target.closest('[data-h]');if(h){showTour(+h.dataset.h);return;}
+    const sc=e.target.closest('[data-sc]');if(sc&&media&&media.set){$$('[data-sc]',pane).forEach(x=>x.classList.toggle('on',x===sc));media.set({color:CarSpin.COLORS[+sc.dataset.sc][1]});return;}
   };
+  $('.f-eng').onclick=()=>setTab('motor');
   $('#galThumbs').onclick=e=>{const im=e.target.closest('img');if(im){gi=+im.dataset.i;if(tab!=='fotos')setTab('fotos');else showFotos();}};
   /* deslizar con el dedo */
   let sx=null;pane.addEventListener('pointerdown',e=>{if(tab==='fotos')sx=e.clientX;});pane.addEventListener('pointerup',e=>{if(sx!==null&&Math.abs(e.clientX-sx)>50)go(e.clientX<sx?1:-1);sx=null;});
   const key=e=>{if(!Ficha.car||tab!=='fotos'||/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))return;if(e.key==='ArrowRight')go(1);if(e.key==='ArrowLeft')go(-1);};
   document.addEventListener('keydown',key);Ficha.cleanup.push(()=>document.removeEventListener('keydown',key));
-  setTab('fotos');
+  setTab(tab0||'fotos');
 }
 
 /* visor 360° con WebGL propio */
@@ -470,6 +487,66 @@ function initGarage(c){
   $('#gW').oninput=e=>{gw=clamp(+e.target.value||0,100,600);draw();};$('#gL').oninput=e=>{gl=clamp(+e.target.value||0,200,900);draw();};draw();
 }
 
+/* ---------- ¿te cabe tu vida? ---------- */
+const FIT_IT=[['cabina','🧳','Maleta de cabina',40],['maleta','🧳','Maleta grande',90],['carrito','👶','Carrito de bebé',110],['perro','🐕','Perro con transportín',125],['golf','⛳','Bolsa de golf',140],['bici','🚲','Bicicleta',320]];
+function fitCap(c,n){const ab=c.plazas>=4;return n<=2&&ab?{l:Math.round(c.maletero*2.9),how:'con los asientos de atrás abatidos'}:n<=3&&ab?{l:Math.round(c.maletero*1.55),how:'abatiendo un asiento de atrás'}:{l:c.maletero,how:'con todos los asientos en su sitio'};}
+function initFit(c){
+  const el=$('#fFit');const st={n:Math.min(4,c.plazas),it:{cabina:2,maleta:1,carrito:0,perro:0,golf:0,bici:0}};
+  const draw=()=>{
+    const cap=fitCap(c,st.n);const used=FIT_IT.reduce((a,[k,,,v])=>a+st.it[k]*v,0);const pct=used/cap.l;const fits=pct<=1;
+    const seats=Array.from({length:c.plazas},(_,i)=>`<i class="${i<st.n?'on':''}">${i<st.n?(i===0?'🧑':'🙂'):''}</i>`);
+    const alt=fits?[]:CARS.filter(x=>x.id!==c.id&&x.plazas>=st.n&&used<=fitCap(x,st.n).l).sort((a,b)=>a.precio-b.precio).slice(0,3);
+    el.innerHTML=`<div class="fit-grid">
+      <div><label class="fit-l">¿Cuántos vais?</label><div class="fit-seats"><div class="fs-car"><div>${seats.slice(0,2).join('')}</div><div>${seats.slice(2).join('')}</div></div>
+        <div class="fit-n"><button data-fn="-1" aria-label="Uno menos">−</button><b>${st.n} ${st.n===1?'persona':'personas'}</b><button data-fn="1" aria-label="Uno más">+</button></div></div>
+        <label class="fit-l" style="margin-top:18px">¿Qué lleváis?</label>
+        <div class="fit-items">${FIT_IT.map(([k,ic,t])=>`<div class="fit-it ${st.it[k]?'on':''}"><span>${ic}</span><small>${t}</small><div><button data-fi="${k}" data-d="-1" aria-label="Quitar ${t}">−</button><b>${st.it[k]}</b><button data-fi="${k}" data-d="1" aria-label="Añadir ${t}">+</button></div></div>`).join('')}</div></div>
+      <div class="fit-out"><div class="fit-trunk"><div class="ft-fill ${fits?'':'over'}" style="height:${Math.min(100,pct*100).toFixed(1)}%"></div>
+          <div class="ft-items">${FIT_IT.flatMap(([k,ic,,v])=>Array.from({length:st.it[k]},()=>`<span style="flex-basis:${Math.max(18,Math.min(100,v/cap.l*100*2.2)).toFixed(0)}%">${ic}</span>`)).join('')}</div>
+          <div class="ft-pct">${Math.round(pct*100)} %</div><div class="ft-cap">Maletero ${cap.how.replace('con ','').replace('abatiendo','abatiendo')}</div></div>
+        <div class="fit-res ${fits?(pct>.85?'warn':'ok'):'bad'}">${fits?(pct>.85?`⚠ Cabe, pero justo: ${num(used)} de ${num(cap.l)} litros ${cap.how}.`:`✅ Cabe todo: ${num(used)} de ${num(cap.l)} litros ${cap.how}. Aún te sobran ${num(cap.l-used)} l.`):`✖ No cabe: necesitas ${num(used)} litros y aquí hay ${num(cap.l)} ${cap.how}.`}</div>
+        ${alt.length?`<div class="fit-alt"><small>En estos sí cabe:</small>${alt.map(x=>`<button class="sim-chip" data-act="open-car" data-id="${x.id}"><img src="${x.img}" alt="">${esc(x.nombre)}</button>`).join('')}</div>`:''}
+        <small class="mut">Maletero de ${num(c.maletero)} l · ${c.plazas} plazas.</small></div></div>`;
+  };
+  el.onclick=e=>{const n=e.target.closest('[data-fn]');if(n){st.n=clamp(st.n+ +n.dataset.fn,1,c.plazas);draw();return;}const it=e.target.closest('[data-fi]');if(it){const k=it.dataset.fi;st.it[k]=clamp(st.it[k]+ +it.dataset.d,0,6);draw();}};
+  draw();
+}
+
+/* ---------- ¿hasta dónde llegas? ---------- */
+const TRIPS=[['Toledo',75],['Valencia',355],['Sierra Nevada',430],['Málaga',530],['Barcelona',620],['Lisboa',640]];
+function initTrip(c){
+  const el=$('#fTrip');const st={i:1,vuelta:false};
+  const ev=!!c.ev,tank=c.tipo==='Compacto'?50:65,eprice=c.comb==='Diésel'?1.52:1.62;
+  const draw=()=>{
+    const km=TRIPS[st.i][1]*(st.vuelta?2:1);let range,cost,stops,stopMin;
+    if(ev){range=Math.round(c.autonomia*.8);const first=Math.min(km,range);const rest=Math.max(0,km-first);stops=Math.ceil(rest/(range*.7));cost=first*c.cons/100*.15+rest*c.cons/100*.49;stopMin=25;}
+    else{range=Math.round(tank/c.cons*100*.92);stops=Math.max(0,Math.ceil(km/range)-1);cost=km*c.cons/100*eprice;stopMin=8;}
+    const h=km/100+stops*stopMin/60;const hh=Math.floor(h),mm=Math.round((h-hh)*60);
+    const marks=Array.from({length:stops},(_,k)=>(k+1)/(stops+1));
+    el.innerHTML=`<div class="trip-dest">${TRIPS.map(([n,k],i)=>`<button data-tr="${i}" class="${i===st.i?'on':''}">${n}<small>${k} km</small></button>`).join('')}</div>
+      <label class="trip-v"><input type="checkbox" id="tripV" ${st.vuelta?'checked':''}> Ida y vuelta</label>
+      <div class="trip-road"><div class="tr-line"><i class="tr-prog"></i></div>
+        <span class="tr-a">Aquí</span><span class="tr-b">${TRIPS[st.i][0]}${st.vuelta?' y vuelta':''}</span>
+        ${marks.map(m=>`<i class="tr-stop" style="left:${(m*100).toFixed(1)}%">${ev?'⚡':'⛽'}</i>`).join('')}<i class="tr-car">🚗</i></div>
+      <div class="trip-out"><div><b>${num(km)} km</b><small>distancia</small></div><div><b>${eur(cost)}</b><small>${ev?'en carga':'en combustible'}</small></div><div><b>${stops?stops+' '+(stops>1?'paradas':'parada'):'Sin parar'}</b><small>${ev?'para cargar':'a repostar'}</small></div><div><b>${hh} h ${mm} min</b><small>de viaje aprox.</small></div></div>
+      <p class="mut" style="font-size:12.5px;margin:12px 0 0">${ev?`Autonomía real estimada: ${num(range)} km (WLTP ${num(c.autonomia)} km). Primera carga en casa a 0,15 €/kWh y el resto en cargador rápido.`:`Con el depósito lleno haces unos ${num(range)} km (${tank} l, ${String(c.cons).replace('.',',')} l/100 km).`}</p>`;
+  };
+  const replay=()=>{el.classList.remove('go');void el.offsetWidth;el.classList.add('go');};
+  el.onclick=e=>{const b=e.target.closest('[data-tr]');if(b){st.i=+b.dataset.tr;draw();replay();}};
+  el.onchange=e=>{if(e.target.id==='tripV'){st.vuelta=e.target.checked;draw();replay();}};
+  draw();
+  const io=new IntersectionObserver(es=>es.forEach(en=>{if(en.isIntersecting){el.classList.add('go');io.disconnect();}}),{root:$('#fichaScroll'),threshold:.4});io.observe(el);Ficha.cleanup.push(()=>io.disconnect());
+}
+
+/* ---------- navegación por secciones de la ficha ---------- */
+function initFNav(){
+  const nav=$('#fNav'),sc=$('#fichaScroll');if(!nav)return;
+  nav.onclick=e=>{const b=e.target.closest('[data-s]');if(!b)return;const el=$('#'+b.dataset.s);sc.scrollTo({top:el.offsetTop-70,behavior:'smooth'});};
+  const ids=[...$$('[data-s]',nav)].map(b=>b.dataset.s);
+  const on=()=>{let cur=null;ids.forEach(id=>{const el=$('#'+id);if(el&&el.offsetTop-140<=sc.scrollTop)cur=id;});$$('[data-s]',nav).forEach(b=>b.classList.toggle('on',b.dataset.s===cur));};
+  sc.addEventListener('scroll',on,{passive:true});Ficha.cleanup.push(()=>sc.removeEventListener('scroll',on));on();
+}
+
 /* ---------- reservar prueba / visita ---------- */
 const BK_TIPOS={prueba:['🚗','Prueba de conducción',60],visita:['👀','Verlo en persona',45],video:['📱','Videollamada',30]};
 function renderBooking(el,c,{compact=false}={}){
@@ -514,6 +591,8 @@ ACT['ics']=a=>{const x=DB.citas.find(c=>c.id==a.dataset.id);if(!x)return;const c
   const fmt=dt=>`${dt.getFullYear()}${p(dt.getMonth()+1)}${p(dt.getDate())}T${p(dt.getHours())}${p(dt.getMinutes())}00`;
   download('cita-demo-car.ics',`BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//DEMO-CAR//ES\r\nBEGIN:VEVENT\r\nUID:${x.id}@demo-car\r\nDTSTAMP:${fmt(new Date())}\r\nDTSTART:${y}${m}${d}T${hh}${mm}00\r\nDTEND:${fmt(end)}\r\nSUMMARY:${BK_TIPOS[x.tipo][1]} · ${c.nombre} (DEMO-CAR)\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n`,'text/calendar');};
 ACT['go-bo']=a=>{closeModal();Ficha.close();setMode('bo',a.dataset.v);};
+ACT['call']=()=>openModal(`<span class="kicker">Llámanos</span><h2 style="font-size:30px">Te atendemos ahora</h2><p class="mut">De lunes a viernes de 9:30 a 20:30 y los sábados por la mañana. Fuera de horario, Lía te responde al momento.</p>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:18px"><a class="btn btn-acc" href="tel:+34900000000">📞 900 000 000</a><button class="btn btn-glass" data-act="chat">💬 Escribir a Lía</button></div><p class="mut" style="font-size:12.5px;margin-top:14px">Número de ejemplo.</p>`);
 ACT['book-any']=()=>{
   openModal(`<h2 style="font-size:30px;margin-bottom:6px">Reserva una prueba</h2><p class="mut">¿Qué coche quieres probar?</p><div class="cars-pick" id="bkPick" style="margin:14px 0 18px">${CARS.map((c,i)=>`<button data-id="${c.id}" class="${i?'':'on'}"><img src="${c.img}" alt=""><span>${esc(c.nombre)}</span></button>`).join('')}</div><div id="bkAny"></div>`,{wide:true});
   renderBooking($('#bkAny'),CARS[0]);
@@ -586,10 +665,10 @@ function drawTasa(){
     <p style="margin-top:14px">¿Lo usas como entrada? Con ${eur(T.min)} el <b>${esc(CARS.find(c=>c.precio>T.min*1.4)?.nombre||CARS[0].nombre)}</b> te queda en <b style="color:var(--acc2)">${eur(cuota((CARS.find(c=>c.precio>T.min*1.4)||CARS[0]).precio,96,T.min))}/mes</b>.</p>
     <button class="btn btn-dark btn-sm" style="margin-top:12px" data-act="go-bo" data-v="tasaciones">Ver cómo le llega al equipo →</button></div>`;}
 }
-$('#tasaBox').addEventListener('click',e=>{const b=e.target.closest('[data-t],[data-e]');if(!b)return;
+$('#tasaBox')?.addEventListener('click',e=>{const b=e.target.closest('[data-t],[data-e]');if(!b)return;
   if(b.dataset.e){T.est=b.dataset.e;$$('#tEst button').forEach(x=>x.classList.toggle('on',x===b));return;}
   const t=b.dataset.t;if(t==='manual'){T.plate='';startTasa('manual');}else if(t==='calc'){T.step=3;drawTasa();}else if(t==='reset'){T.step=0;T.plate='';drawTasa();}});
-$('#tasaBox').addEventListener('input',e=>{if(e.target.id==='tasaPlate'){e.target.value=e.target.value.toUpperCase().replace(/[^0-9A-Z ]/g,'');T.plate=e.target.value;}});
+$('#tasaBox')?.addEventListener('input',e=>{if(e.target.id==='tasaPlate'){e.target.value=e.target.value.toUpperCase().replace(/[^0-9A-Z ]/g,'');T.plate=e.target.value;}});
 function startTasa(p){const h=hash(p||Math.random());T.mod=TAS_MODELOS[h%TAS_MODELOS.length];T.ano=2016+h%7;T.km=Math.round((new Date().getFullYear()-T.ano)*14500/1000)*1000;T.est='Bueno';T.step=1;drawTasa();}
 document.addEventListener('submit',e=>{
   if(e.target.id==='tasaForm'){e.preventDefault();const p=(T.plate||'').replace(/\s/g,'');if(p.length<5){$('#tasaPlate').focus();toast('Escribe la matrícula (por ejemplo 1234 KLM)');return;}startTasa(p);}
@@ -607,13 +686,13 @@ $('#revPrev').onclick=()=>$('#revTrack').scrollBy({left:-400,behavior:'smooth'})
 (function(){const H=[['Lunes a viernes','9:30 – 14:00 · 16:30 – 20:30'],['Sábado','10:00 – 14:00'],['Domingo','Cerrado · Lía responde 24 h']];const d=new Date().getDay();const i=d===0?2:d===6?1:0;
   const m=new Date().getHours()*60+new Date().getMinutes();const open=i===0?(m>=570&&m<840)||(m>=990&&m<1230):i===1?(m>=600&&m<840):false;
   $('#hours').innerHTML=H.map((h,k)=>`<span class="${k===i?'today':''}">${h[0]}</span><span class="${k===i?'today':''}">${h[1]}</span>`).join('')+`<span></span><span style="color:${open?'var(--ok)':'var(--warn)'};font-weight:700">${open?'● Abierto ahora':'● Cerrado ahora · reserva online'}</span>`;})();
-$('#credits').innerHTML='Créditos: fotos de BMW X5, BMW 330e, Mercedes-AMG C 43, Tesla Model 3, MINI, Golf GTI y Volvo XC40 de Dinkun Chen, Alexander-93 y Damian B Oh vía <a href="https://commons.wikimedia.org" target="_blank" rel="noopener">Wikimedia Commons</a> (CC BY-SA 4.0), con matrículas tapadas. Sonido del Macan S: Erwin Lindsen, CC BY 3.0. Interior 360°: Greg Zaal (Poly Haven), CC0. Modelo 3D: «Ferrari 458 Italia» de vicent091036, CC BY 4.0. Foto de ejemplo de «Ponlo en tu puerta»: Steffen Mokosch, CC BY-SA 4.0. Motor 3D: three.js (MIT); códigos QR: qrcode (MIT).';
+$('#credits').innerHTML='Créditos: fotos de BMW X5, BMW 330e, Mercedes-AMG C 43, Tesla Model 3, MINI, Golf GTI y Volvo XC40 de Dinkun Chen, Alexander-93 y Damian B Oh vía <a href="https://commons.wikimedia.org" target="_blank" rel="noopener">Wikimedia Commons</a> (CC BY-SA 4.0), con matrículas tapadas. Sonido del Macan S: Erwin Lindsen, CC BY 3.0. Interior 360°: Greg Zaal (Poly Haven), CC0. Coches de «La matrícula mágica» (Wikimedia Commons, matrículas tapadas): M 93 (CC BY-SA 3.0 DE), Mike Peel, EurovisionNim, Overlaet, Nicolas Völcker, Dinkun Chen y Benespit (CC BY-SA), Thomas doerfer (CC BY 3.0), Charles from Port Chester (CC BY 2.0) y OSX (dominio público). Foto de ejemplo de «Ponlo en tu puerta»: Steffen Mokosch, CC BY-SA 4.0. Códigos QR: qrcode (MIT).';
 
 /* ---------- bienvenida ---------- */
 function welcome(){
   if(localStorage.getItem('democar-hola'))return;
   openModal(`<span class="kicker">Demo interactiva</span><h2 style="font-size:38px">Bienvenido a DEMO-CAR</h2><p class="mut" style="font-size:16px;margin:12px 0 22px">Aquí ves a la vez lo que ve el cliente y lo que pasa en la trastienda.</p>
-   <div class="skill"><i>1</i><div><b>Navega como un cliente</b><small>Mira un coche, escucha el motor, gíralo en 3D, calcula la cuota o reserva una prueba.</small></div></div>
+   <div class="skill"><i>1</i><div><b>Navega como un cliente</b><small>Enciende el coche, escucha el motor, píntalo, calcula la cuota o reserva una prueba.</small></div></div>
    <div class="skill"><i>2</i><div><b>Cambia a «Trastienda» con el botón de abajo</b><small>Verás cómo le llega al equipo: agenda, tareas, chat, avisos y la IA trabajando.</small></div></div>
    <div class="skill"><i>3</i><div><b>Todo funciona</b><small>Arrastra clientes, crea campañas, genera publicaciones con IA, responde reseñas…</small></div></div>
    <div style="display:flex;gap:10px;margin-top:22px;flex-wrap:wrap"><button class="btn btn-acc btn-lg" data-act="hola-web">Empezar como cliente</button><button class="btn btn-glass btn-lg" data-act="hola-bo">Ver la trastienda</button></div>`);
@@ -622,7 +701,7 @@ ACT['hola-web']=()=>{localStorage.setItem('democar-hola','1');closeModal();};
 ACT['hola-bo']=()=>{localStorage.setItem('democar-hola','1');closeModal();setMode('bo');};
 
 /* ---------- arranque ---------- */
-renderGrid();fillAll();observeReveal();updateFavUI();T.step=0;drawTasa();
+renderGrid();fillAll();observeReveal();updateFavUI();T.step=0;if($('#tasaBox'))drawTasa();
 $$('.why-card,.rev,.match-card,.tasa-grid>*,.contact-grid>*').forEach(el=>el.classList.add('reveal'));observeReveal();
 Bus.on('web:show',()=>renderGrid());
 {const m=location.hash.match(/coche=([\w-]+)/);if(m&&carById(m[1]))setTimeout(()=>Ficha.open(m[1]),50);else Bus.on('garaje:on',()=>setTimeout(()=>{if(scrollY<innerHeight*.3&&$('#modalBg').hidden&&document.body.classList.contains('mode-web'))welcome();},3800));}

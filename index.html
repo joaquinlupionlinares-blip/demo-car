@@ -26,11 +26,9 @@
     <a class="brand" href="#top" data-scroll="top"><span class="brand-mark"></span><b>DEMO</b><i>-CAR</i></a>
     <nav class="w-nav" id="wNav">
       <a data-scroll="stock">Coches</a>
-      <a data-scroll="showroom">Showroom 3D</a>
-      <a data-scroll="match">Encuentra el tuyo</a>
+      <a data-scroll="showroom">Píntalo</a>
       <a data-scroll="cambio">Cambia el tuyo</a>
-      <a data-scroll="opiniones">Opiniones</a>
-      <a data-scroll="contacto">Contacto</a>
+      <a data-scroll="contacto">Visítanos</a>
     </nav>
     <div class="w-head-r">
       <button class="icon-btn" id="favBtn" title="Tus favoritos">♥<i id="favCount" hidden>0</i></button>
@@ -42,9 +40,9 @@
   <!-- PORTADA: GARAJE A OSCURAS -->
   <section class="gx" id="top">
     <div class="gx-sticky" id="gxSticky">
-      <canvas id="gxCanvas" aria-label="Garaje con un coche deportivo en 3D"></canvas>
-      <div class="gx-static-bg"><img src="assets/fotos/macan-04.jpg" alt=""></div>
+      <div class="gx-stage"><div class="gx-frame" id="gxFrame"></div></div>
       <div class="gx-dark" aria-hidden="true"></div>
+      <div class="gx-stage gx-stage-l" aria-hidden="true"><div class="gx-frame" id="gxFrameL"></div></div>
       <div class="gx-glare" aria-hidden="true"></div>
       <div class="gx-flare" id="gxFlare" aria-hidden="true"><i></i><i></i></div>
       <div class="gx-intro" id="gxIntro">
@@ -127,63 +125,34 @@
       <button class="on" data-v="">Todos</button><button data-v="SUV">SUV</button><button data-v="Berlina">Berlina</button><button data-v="Compacto">Compacto</button><button data-v="Eléctrico">Eléctrico</button><button data-v="Híbrido">Híbrido</button><button data-v="ECO0">Etiqueta ECO / 0</button>
     </div>
     <div class="grid-cars" id="carGrid"></div>
+    <div class="quiz-band"><div><b>¿No sabes cuál elegir?</b><span>Contesta 3 preguntas y te decimos cuál te encaja, y por qué.</span></div><button class="btn btn-acc" data-act="quiz">Encuéntralo en 20 segundos ✦</button></div>
     <p class="empty-note" id="carEmpty" hidden>No hay coches con esos filtros. <button class="link" data-act="clear-filters">Quitar filtros</button> o <button class="link" data-act="alert-me">avísame cuando entre uno</button>.</p>
   </section>
 
-  <!-- SHOWROOM 3D -->
+  <!-- SHOWROOM: EL COCHE REAL -->
   <section class="showroom" id="showroom">
     <div class="sr-copy">
-      <span class="kicker">Nuevo · Showroom 3D</span>
+      <span class="kicker">Showroom · coche real</span>
       <h2>Gíralo. Píntalo.<br>Enamórate.</h2>
-      <p>Configura el color, las llantas y la luz como si estuvieras delante. Arrastra para girarlo, acerca con la rueda y entra a mirar el puesto de conducción.</p>
-      <div class="sr-group"><label>Color de carrocería <b id="srColorName">Rosso Corsa</b></label><div class="swatches" id="srColors"></div></div>
-      <div class="sr-group"><label>Llantas</label><div class="swatches sw-sm" id="srRims"></div></div>
-      <div class="sr-group"><label>Luz del estudio</label><div class="seg seg-dark" id="srEnv"><button class="on" data-v="estudio">Estudio</button><button data-v="atardecer">Atardecer</button><button data-v="noche">Noche</button></div></div>
-      <div class="sr-group"><label>Cámara</label><div class="seg seg-dark" id="srCam"><button data-v="frente">Frente</button><button data-v="lado">Lateral</button><button data-v="detras">Trasera</button><button data-v="dentro">Dentro</button></div></div>
-      <p class="sr-note">Modelo 3D de muestra. Para coches nuevos o km 0 se usa el del fabricante; los de ocasión se escanean con una app de escaneo 3D.</p>
+      <p>Es el <b>Porsche Macan S</b> que tenemos en stock, con sus fotos reales. Arrástralo para darle la vuelta y míralo en otro color antes de venir.</p>
+      <div class="sr-group"><label>Color <b id="srColorName">Gris volcán (el suyo)</b></label><div class="swatches" id="srColors"></div></div>
+      <div class="sr-group"><label>Llantas <b id="srRimName">Bicolor original</b></label><div class="swatches sw-sm" id="srRims"></div></div>
+      <div class="sr-group"><label>Luz</label><div class="seg seg-dark" id="srEnv"><button class="on" data-v="estudio">☀ Estudio</button><button data-v="atardecer">🌇 Atardecer</button><button data-v="noche">🌙 Noche</button></div></div>
+      <div class="sr-group"><label>Mirar</label><div class="seg seg-dark" id="srCam"><button data-v="02">Frente</button><button data-v="04" class="on">Lado</button><button data-v="22">Detrás</button><button data-v="dentro">Dentro</button></div></div>
+      <div class="sr-ctas"><button class="engine-cta" data-act="engine" data-id="macan"><span class="eq"><i></i><i></i><i></i><i></i></span><span class="ec-t"><b>Escucha su motor</b><small>V6 biturbo · sonido real</small></span></button><button class="btn btn-glass" data-act="open-car" data-id="macan">Ver su ficha →</button></div>
+      <p class="sr-note">Fotos reales del coche. Los colores son una simulación para que te hagas una idea.</p>
     </div>
     <div class="sr-stage" id="srStage">
-      <canvas id="srCanvas"></canvas>
-      <div class="sr-loading" id="srLoading"><div class="spinner"></div><span>Preparando el showroom…</span></div>
+      <div class="sr-spin" id="srSpinHost"></div>
+      <div class="sr-inside" id="srInside" hidden></div>
+      <div class="sr-view" id="srViewName">Tres cuartos delantero</div>
       <div class="sr-hud">
         <button class="pbtn" id="srSpin">⏸ Girar</button>
-        <button class="pbtn" id="srDrive">▶ Ruedas en marcha</button>
         <button class="pbtn" id="srShot">📸 Guardar foto</button>
         <button class="pbtn pbtn-acc" data-act="ar-open">📱 Ponlo en tu puerta</button>
-        <button class="pbtn" id="srFs">⛶</button>
+        <button class="pbtn" id="srFs" aria-label="Pantalla completa">⛶</button>
       </div>
-      <div class="sr-hint" id="srHint">Arrastra para girar · rueda para acercar</div>
-    </div>
-  </section>
-
-  <!-- ENCUENTRA TU COCHE -->
-  <section class="w-sec match" id="match">
-    <div class="match-card">
-      <div class="match-l">
-        <span class="kicker">Asesor inteligente</span>
-        <h2>Tu coche ideal en 3 preguntas</h2>
-        <p>La IA cruza tu respuesta con el stock real y te dice cuál encaja más contigo, y por qué. Tarda 20 segundos.</p>
-        <button class="btn btn-acc btn-lg" data-act="quiz">Empezar ✦</button>
-      </div>
-      <div class="match-r" aria-hidden="true">
-        <div class="mm-bubble b1">¿Para qué lo vas a usar?</div>
-        <div class="mm-bubble b2 me">Familia y viajes 🧳</div>
-        <div class="mm-bubble b3">Te encajan 3 coches. El mejor: <b>Volvo XC40</b> · 96 %</div>
-        <div class="mm-ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" class="ring-bg"/><circle cx="60" cy="60" r="52" class="ring-fg"/></svg><b>96%</b></div>
-      </div>
-    </div>
-  </section>
-
-  <!-- TASACIÓN -->
-  <section class="w-sec tasa" id="tasacion">
-    <div class="tasa-grid">
-      <div>
-        <span class="kicker">Tasación al instante</span>
-        <h2>¿Cuánto vale tu coche?</h2>
-        <p class="sec-sub">Escribe la matrícula y te damos un precio orientativo ahora. Si lo traes en 7 días, lo respetamos.</p>
-        <ul class="ticks"><li>Precio basado en ventas reales de tu zona</li><li>Lo descontamos del coche que compres</li><li>Pago en 24 h si solo quieres vender</li></ul>
-      </div>
-      <div class="tasa-box glass" id="tasaBox"></div>
+      <div class="sr-hint" id="srHint">👆 Arrastra para darle la vuelta</div>
     </div>
   </section>
 
@@ -245,6 +214,9 @@
   <!-- BANDEJA DE COMPARAR -->
   <div class="cmp-tray" id="cmpTray" hidden><div class="cmp-items" id="cmpItems"></div><button class="btn btn-acc btn-sm" data-act="compare">Comparar</button><button class="icon-btn" data-act="cmp-clear" title="Vaciar">✕</button></div>
 
+  <!-- BARRA DE ACCIONES EN EL MÓVIL -->
+  <nav class="m-bar" id="mBar" aria-label="Acciones rápidas"><button data-scroll="stock"><i>🚗</i>Coches</button><button data-act="chat"><i>💬</i>Pregunta</button><button data-act="call"><i>📞</i>Llamar</button><button class="acc" data-act="book-any"><i>📅</i>Reservar</button></nav>
+
   <!-- CHAT IA -->
   <button class="chat-fab" id="chatFab" aria-label="Abrir el asistente"><span class="cf-ico">✦</span><span class="cf-txt">¿Te ayudo a elegir?</span><i class="cf-dot"></i></button>
   <div class="chat" id="chat" hidden>
@@ -299,7 +271,7 @@
 
 <script src="assets/js/core.js"></script>
 <script src="assets/js/web.js"></script>
-<script src="assets/js/car-kit.js"></script>
+<script src="assets/js/spin.js"></script>
 <script src="assets/js/hero.js"></script>
 <script src="assets/js/cambio.js"></script>
 <script src="assets/js/showroom.js"></script>
@@ -307,5 +279,6 @@
 <script src="assets/js/ia.js"></script>
 <script src="assets/js/bo.js"></script>
 <script src="assets/js/bo2.js"></script>
+<script src="assets/js/roles.js"></script>
 </body>
 </html>

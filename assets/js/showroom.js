@@ -1,93 +1,60 @@
-/* ============ DEMO-CAR · showroom 3D (three.js) ============ */
+/* ============ DEMO-CAR · showroom con el coche real (fotos del Macan S de stock) ============ */
 'use strict';
 const Showroom=(()=>{
-  const stage=$('#srStage'),canvas=$('#srCanvas');
-  const COLORS=[['Rosso Corsa','#b5121b'],['Giallo Modena','#f2b705'],['Bianco Avus','#e9eaec'],['Nero Daytona','#08090b'],['Blu Pozzi','#1a3a8c'],['Verde British','#0f3a28'],['Grigio Titanio','#5f636b'],['Arancio Borealis','#ff5a1f']];
-  const RIMS=[['Plata','#c9cbce',.25],['Negro brillo','#141414',.2],['Oro','#b8902f',.22],['Grafito','#3b3e44',.45]];
-  const ENVS={estudio:{bg:'radial-gradient(ellipse at 50% 62%,#2a2e37 0%,#111318 45%,#07080a 80%)',exp:.95},atardecer:{bg:'radial-gradient(ellipse at 50% 70%,#7a3a1c 0%,#2b1610 45%,#0b0706 85%)',exp:1.05},noche:{bg:'radial-gradient(ellipse at 50% 68%,#132038 0%,#070b14 50%,#020306 85%)',exp:.55}};
-  let sel={color:0,rim:0,env:'estudio'};
-  let T,renderer,scene,camera,controls,body,details,glass,wheels=[],grid,lights={},model,emissives=[],started=false,ready=false,visible=false,spin=true,drive=false,camAnim=null,inside=false,fz=1,sx=1;
-  $('#srColors').innerHTML=COLORS.map((c,i)=>`<button style="background:${c[1]}" data-c="${i}" class="${i?'':'on'}" title="${c[0]}" aria-label="${c[0]}"></button>`).join('');
-  $('#srRims').innerHTML=RIMS.map((c,i)=>`<button style="background:${c[1]}" data-r="${i}" class="${i?'':'on'}" title="${c[0]}" aria-label="Llantas ${c[0]}"></button>`).join('');
-  stage.style.background=ENVS.estudio.bg;stage.style.transition='background 1s';
-
-  const obs=new IntersectionObserver(es=>{es.forEach(e=>{visible=e.isIntersecting;if(visible&&!started)start();});},{rootMargin:'300px'});
-  obs.observe(stage);
-
-  async function start(){
-    started=true;
-    try{await loadScript('assets/lib/three-bundle.js');await loadScript('assets/lib/car3d.js');}catch(e){$('#srLoading span').textContent='No se pudo cargar el showroom.';return;}
-    T=DC3.THREE;
-    try{renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true,powerPreference:'high-performance'});}catch(e){$('#srLoading span').textContent='Tu navegador no puede mostrar 3D.';return;}
-    renderer.setPixelRatio(Math.min(devicePixelRatio||1,matchMedia('(pointer:coarse)').matches?1.5:2));
-    renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=ENVS.estudio.exp;
-    scene=new T.Scene();
-    const pmrem=new T.PMREMGenerator(renderer);scene.environment=pmrem.fromScene(new DC3.RoomEnvironment(),.04).texture;
-    camera=new T.PerspectiveCamera(38,1,.05,100);camera.position.set(4.6,1.5,-4.8);
-    controls=new DC3.OrbitControls(camera,canvas);controls.enableDamping=true;controls.target.set(0,.5,0);controls.minDistance=3.2;controls.maxDistance=9;controls.maxPolarAngle=Math.PI/2.08;controls.autoRotate=true;controls.autoRotateSpeed=.9;controls.enablePan=false;
-    controls.addEventListener('start',()=>{camAnim=null;$('#srHint').style.opacity=0;});
-    grid=new T.GridHelper(24,48,0xffffff,0xffffff);grid.material.opacity=.08;grid.material.depthWrite=false;grid.material.transparent=true;scene.add(grid);
-    /* suelo con brillo radial */
-    const fc=document.createElement('canvas');fc.width=fc.height=256;const g=fc.getContext('2d');const rg=g.createRadialGradient(128,128,0,128,128,128);rg.addColorStop(0,'rgba(255,255,255,.16)');rg.addColorStop(.5,'rgba(255,255,255,.05)');rg.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=rg;g.fillRect(0,0,256,256);
-    const floor=new T.Mesh(new T.PlaneGeometry(14,14),new T.MeshBasicMaterial({map:new T.CanvasTexture(fc),transparent:true,depthWrite:false}));floor.rotation.x=-Math.PI/2;floor.position.y=-.001;scene.add(floor);
-    lights.sun=new T.DirectionalLight(0xff8a4a,0);lights.sun.position.set(-6,2.2,3);scene.add(lights.sun);
-    lights.rim=new T.DirectionalLight(0x5a8cff,0);lights.rim.position.set(4,3,-5);scene.add(lights.rim);
-    let k;try{k=await CarKit.instance({color:COLORS[0][1],rim:RIMS[0][1]});}catch(err){$('#srLoading span').textContent='No se pudo cargar el modelo 3D.';console.error(err);return;}
-    {
-      model=k.model;body=k.body;details=k.details;glass=k.glass;wheels=k.wheels;emissives=k.lamps;fz=k.fz;
-      scene.add(model);model.updateMatrixWorld(true);
-      const fl=model.getObjectByName('wheel_fl');if(fl){const a=new T.Vector3();fl.getWorldPosition(a);sx=Math.sign(a.x)||1;}
-      ready=true;const l=$('#srLoading');l.style.opacity=0;setTimeout(()=>l.remove(),600);
-      $('#srHint').style.opacity=1;setTimeout(()=>$('#srHint').style.opacity=0,4000);
-      applyEnv(sel.env,true);
-    }
-    new ResizeObserver(resize).observe(stage);resize();
-    renderer.setAnimationLoop(loop);
+  const stage=$('#srStage'),host=$('#srSpinHost');
+  const ENVS={estudio:'radial-gradient(ellipse at 50% 70%,#3a3f4a 0%,#181b21 45%,#08090b 80%)',atardecer:'radial-gradient(ellipse at 35% 75%,#8a4520 0%,#2e1710 45%,#0b0706 85%)',noche:'radial-gradient(ellipse at 50% 72%,#16253f 0%,#070b14 50%,#020306 85%)'};
+  const HOT=[
+    {v:'04',x:488,y:350,t:'Faros LED con luz dinámica',d:'Giran con el volante y bajan solos las largas.'},
+    {v:'04',x:650,y:540,t:'Llantas de 20 pulgadas',d:'Bicolor, con neumáticos al 78 % según la revisión.'},
+    {v:'04',x:240,y:440,t:'Frontal Sport Design',d:'Tomas de aire más grandes para refrigerar los frenos.'},
+    {v:'12',x:610,y:600,t:'Escape de cuatro salidas',d:'El sonido que oyes en «Escucha su motor».'},
+    {v:'12',x:668,y:352,t:'Piloto trasero continuo',d:'Una sola tira LED de lado a lado.'},
+    {v:'02',x:545,y:450,t:'Parrilla activa',d:'Se abre y se cierra para gastar menos.'},
+    {v:'22',x:540,y:250,t:'Luneta tintada',d:'Cristales oscuros de serie detrás.'},
+    {v:'09',x:255,y:285,t:'Retrovisores en negro',d:'Plegables, calefactables y con memoria.'}];
+  const IN=[
+    {x:36,y:31,pic:'14',t:'Cuadro de instrumentos',d:'Cuentarrevoluciones en el centro y pantallas a los lados.'},
+    {x:57,y:25,pic:'11',t:'Sport Chrono',d:'Cronómetro y modos de conducción: Normal, Sport y Sport Plus.'},
+    {x:64,y:37,pic:'05',t:'Pantalla con cámara 360°',d:'Aparca viendo el coche desde arriba.'},
+    {x:70,y:52,pic:'19',t:'Cambio PDK',d:'Doble embrague, con los mandos de suspensión y escape.'},
+    {x:93,y:64,pic:'21',t:'Asientos deportivos',d:'Calefactables, con reglaje eléctrico.'}];
+  let sel={color:0,rim:0,env:'estudio'},spin=true,view=null,started=false;
+  $('#srColors').innerHTML=CarSpin.COLORS.map((c,i)=>`<button style="background:${c[1]||c[2]}" data-c="${i}" class="${i?'':'on'}" title="${c[0]}" aria-label="${c[0]}">${i?'':'<i>★</i>'}</button>`).join('');
+  $('#srRims').innerHTML=CarSpin.RIMS.map((c,i)=>`<button style="background:${c[1]||c[2]}" data-r="${i}" class="${i?'':'on'}" title="${c[0]}" aria-label="Llantas ${c[0]}"></button>`).join('');
+  stage.style.background=ENVS.estudio;stage.style.transition='background 1s';
+  function start(){
+    if(started)return;started=true;
+    view=CarSpin.mount(host,{start:1,hot:HOT,
+      onReady(){$('#srHint').style.opacity=1;setTimeout(()=>$('#srHint').style.opacity=0,4200);},
+      onView(id,name){$('#srViewName').textContent=name;const grp={'02':'02','04':'04','09':'04','12':'22','22':'22','16':'22'}[id];if($('#srInside').hidden)$$('#srCam button').forEach(b=>b.classList.toggle('on',b.dataset.v===grp));},
+      onDrag(){$('#srHint').style.opacity=0;}});
   }
-  function resize(){if(!renderer)return;const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=inside?(w/h<1?78:62):(w/h<1?52:38);camera.updateProjectionMatrix();}
-  const tmpC=()=>new T.Color();let colAnim=null;
-  function loop(t){
-    if(!visible&&!document.fullscreenElement)return;
-    const time=-t/1000;
-    if(drive){wheels.forEach(w=>w.rotation.x=time*Math.PI*2);grid.position.z=-(time)%1;}
-    if(colAnim){const k=Math.min(1,(t-colAnim.t0)/500);colAnim.mat.color.copy(colAnim.from).lerp(colAnim.to,k*(2-k));if(k>=1)colAnim=null;}
-    if(camAnim){const k=Math.min(1,(t-(camAnim.t0??=t))/1300);const e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;camera.position.lerpVectors(camAnim.p0,camAnim.p1,e);controls.target.lerpVectors(camAnim.q0,camAnim.q1,e);if(k>=1){camAnim=null;}}
-    controls.autoRotate=spin&&!inside&&!camAnim;
-    controls.update();renderer.render(scene,camera);
+  new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)start();}),{rootMargin:'400px'}).observe(stage);
+  function inside(on){
+    const box=$('#srInside');box.hidden=!on;host.style.visibility=on?'hidden':'';$('#srViewName').hidden=on;$('#srSpin').hidden=on;
+    if(!on)return;let i=0;
+    const draw=()=>{const p=IN[i];box.innerHTML=`<img class="sr-in-main" src="assets/fotos/macan-20.jpg" alt="Interior real del Macan S">${IN.map((h,k)=>`<button class="hs ${k===i?'on':''}" style="left:${h.x}%;top:${h.y}%" data-h="${k}">${k+1}</button>`).join('')}
+      <div class="tour-card glass"><b>${i+1}. ${esc(p.t)}</b><p>${esc(p.d)}</p><img src="assets/fotos/macan-${p.pic}.jpg" alt=""></div>
+      <div class="sr-in-thumbs">${['07','10','15','19','05'].map(n=>`<img src="assets/fotos/macan-${n}.jpg" data-big="${n}" alt="Interior">`).join('')}</div>`;};
+    box.onclick=e=>{const h=e.target.closest('[data-h]');if(h){i=+h.dataset.h;draw();return;}const t=e.target.closest('[data-big]');if(t)openModal(`<img src="assets/fotos/macan-${t.dataset.big}.jpg" alt="" style="width:100%;border-radius:14px;margin-top:20px">`,{wide:true});};
+    draw();
   }
-  function tween(mat,hex){if(!mat)return;colAnim={mat,from:mat.color.clone(),to:new T.Color(hex),t0:performance.now()};}
-  function applyEnv(k,instant){
-    sel.env=k;stage.style.background=ENVS[k].bg;if(!renderer)return;
-    renderer.toneMappingExposure=ENVS[k].exp;
-    lights.sun.intensity=k==='atardecer'?3.2:0;lights.rim.intensity=k==='noche'?2.4:0;
-    emissives.forEach(m=>{const on=k==='noche';m.emissive=new T.Color(/Taillight/i.test(m.name)?0xff1a1a:0xfff4e0);m.emissiveIntensity=on?(/Taillight/i.test(m.name)?2:4):0;});
-    grid.material.opacity=k==='noche'?.12:.08;
-  }
-  function camTo(name){
-    if(!ready)return;const V=(x,y,z)=>new T.Vector3(x,y,z);let p,q;
-    inside=name==='dentro';resize();controls.minDistance=inside?.01:3.2;controls.maxDistance=inside?.3:9;controls.enableZoom=!inside;controls.maxPolarAngle=inside?Math.PI*.8:Math.PI/2.08;
-    if(name==='frente'){p=V(1.9*sx,1.05,4.7*fz);q=V(0,.5,0);}
-    else if(name==='lado'){p=V(7.4*sx,1.0,.2*fz);q=V(0,.45,0);}
-    else if(name==='detras'){p=V(-1.9*sx,1.2,-4.8*fz);q=V(0,.55,0);}
-    else{const s=new T.Vector3();(model.getObjectByName('steering_wheel')||model).getWorldPosition(s);p=s.clone().add(V(0,.24,-.42*fz));q=p.clone().add(V(0,-.035,.1*fz));}
-    camAnim={p0:camera.position.clone(),p1:p,q0:controls.target.clone(),q1:q,t0:null};
-    $$('#srCam button').forEach(b=>b.classList.toggle('on',b.dataset.v===name));
-  }
-  /* controles */
-  $('#srColors').onclick=e=>{const b=e.target.closest('button');if(!b)return;sel.color=+b.dataset.c;$$('#srColors button').forEach(x=>x.classList.toggle('on',x===b));$('#srColorName').textContent=COLORS[sel.color][0];if(body)tween(body,COLORS[sel.color][1]);};
-  $('#srRims').onclick=e=>{const b=e.target.closest('button');if(!b)return;sel.rim=+b.dataset.r;$$('#srRims button').forEach(x=>x.classList.toggle('on',x===b));if(details){tween(details,RIMS[sel.rim][1]);details.roughness=RIMS[sel.rim][2];}};
-  $('#srEnv').onclick=e=>{const b=e.target.closest('button');if(!b)return;$$('#srEnv button').forEach(x=>x.classList.toggle('on',x===b));applyEnv(b.dataset.v);};
-  $('#srCam').onclick=e=>{const b=e.target.closest('button');if(b)camTo(b.dataset.v);};
-  $('#srSpin').onclick=()=>{spin=!spin;$('#srSpin').textContent=spin?'⏸ Girar':'▶ Girar';};
-  $('#srDrive').onclick=()=>{drive=!drive;$('#srDrive').classList.toggle('on',drive);$('#srDrive').textContent=drive?'⏸ Ruedas en marcha':'▶ Ruedas en marcha';};
+  $('#srColors').onclick=e=>{const b=e.target.closest('button');if(!b)return;sel.color=+b.dataset.c;$$('#srColors button').forEach(x=>x.classList.toggle('on',x===b));$('#srColorName').textContent=CarSpin.COLORS[sel.color][0];
+    if(!$('#srInside').hidden)inside(false);
+    view&&view.set({color:CarSpin.COLORS[sel.color][1]});};
+  $('#srRims').onclick=e=>{const b=e.target.closest('button');if(!b)return;sel.rim=+b.dataset.r;$$('#srRims button').forEach(x=>x.classList.toggle('on',x===b));$('#srRimName').textContent=CarSpin.RIMS[sel.rim][0];
+    if(!$('#srInside').hidden)inside(false);
+    view&&view.set({rim:CarSpin.RIMS[sel.rim][1]});if(view&&!['04','09','12','16'].includes(view.view))view.go('04');};
+  $('#srEnv').onclick=e=>{const b=e.target.closest('button');if(!b)return;$$('#srEnv button').forEach(x=>x.classList.toggle('on',x===b));sel.env=b.dataset.v;stage.style.background=ENVS[sel.env];view&&view.set({mode:sel.env});};
+  $('#srCam').onclick=e=>{const b=e.target.closest('button');if(!b)return;$$('#srCam button').forEach(x=>x.classList.toggle('on',x===b));
+    if(b.dataset.v==='dentro'){inside(true);return;}inside(false);view&&view.go(b.dataset.v);};
+  $('#srSpin').onclick=()=>{spin=!spin;$('#srSpin').textContent=spin?'⏸ Girar':'▶ Girar';view&&view.set({auto:spin});};
   $('#srFs').onclick=()=>{document.fullscreenElement?document.exitFullscreen():stage.requestFullscreen?.();};
   $('#srShot').onclick=()=>{
-    if(!ready)return;renderer.render(scene,camera);const src=renderer.domElement;
-    const c=document.createElement('canvas');c.width=src.width;c.height=src.height;const g=c.getContext('2d');
-    const bg=g.createRadialGradient(c.width/2,c.height*.65,10,c.width/2,c.height*.65,c.width*.6);const cols={estudio:['#2a2e37','#07080a'],atardecer:['#7a3a1c','#0b0706'],noche:['#132038','#020306']}[sel.env];bg.addColorStop(0,cols[0]);bg.addColorStop(1,cols[1]);g.fillStyle=bg;g.fillRect(0,0,c.width,c.height);
-    g.drawImage(src,0,0);g.fillStyle='rgba(255,255,255,.85)';g.font=`800 ${Math.round(c.width/40)}px Bahnschrift, Arial`;g.fillText('DEMO-CAR',c.width*.03,c.height*.95);g.font=`500 ${Math.round(c.width/80)}px Segoe UI, Arial`;g.fillText(COLORS[sel.color][0]+' · configurado en el showroom 3D',c.width*.03+c.width/40*6.2,c.height*.95);
-    const a=document.createElement('a');a.href=c.toDataURL('image/png');a.download='mi-coche-demo-car.png';a.click();
+    if(!view)return;const bg={estudio:['#3a3f4a','#08090b'],atardecer:['#8a4520','#0b0706'],noche:['#16253f','#020306']}[sel.env];
+    const c=view.snapshot(bg);const g=c.getContext('2d');g.fillStyle='rgba(255,255,255,.9)';g.font='800 40px Bahnschrift, Arial';g.fillText('DEMO-CAR',48,950);g.font='500 22px Segoe UI, Arial';g.fillText('Porsche Macan S · '+CarSpin.COLORS[sel.color][0],300,948);
+    const a=document.createElement('a');a.href=c.toDataURL('image/jpeg',.9);a.download='mi-macan-demo-car.jpg';a.click();
     const f=document.createElement('div');f.className='sr-flash';stage.appendChild(f);setTimeout(()=>f.remove(),600);toast('📸 Foto guardada en tus descargas');
   };
-  return {get ready(){return ready;}};
+  return {HOT,get view(){return view;}};
 })();

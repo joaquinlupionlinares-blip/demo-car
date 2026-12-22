@@ -7,6 +7,7 @@ const Cambio=(()=>{
     ['Peugeot 308 BlueHDi','compacto','Diésel',22800],['Opel Astra 1.6 CDTi','compacto','Diésel',22000],['Toyota Auris Hybrid','compacto','Híbrido',24500],['SEAT Ibiza 1.0 TSI','utilitario','Gasolina',16500],
     ['Renault Clio dCi 90','utilitario','Diésel',16800],['Nissan Qashqai 1.5 dCi','suv','Diésel',26500],['Peugeot 3008 BlueHDi','suv','Diésel',30000],['Kia Sportage 1.7 CRDi','suv','Diésel',28500],
     ['Hyundai Tucson 1.6 GDi','suv','Gasolina',27000],['Audi A4 2.0 TDI','berlina','Diésel',39000],['BMW 320d','berlina','Diésel',41000],['Citroën C4 Picasso BlueHDi','monovolumen','Diésel',26000]];
+  const KEYS=['golf','leon','megane','focus','p308','astra','auris','ibiza','clio','qashqai','p3008','sportage','tucson','a4','bmw3','picasso'];
   const COL=[['gris plata','#a4aab2'],['blanco','#ecebe6'],['negro','#17181c'],['azul','#24497f'],['rojo','#a3202a'],['gris oscuro','#4a4e55']];
   const LET='BCDFGHJKLMNPRSTVWXYZ';const YEAR={B:2001,C:2003,D:2005,F:2006,G:2008,H:2011,J:2014,K:2017,L:2020,M:2023,N:2025};
   const KMMES=1250,PRECIO={Diésel:1.45,Gasolina:1.55,Híbrido:1.55,luz:.17};
@@ -22,7 +23,7 @@ const Cambio=(()=>{
     const etq=m[2]==='Híbrido'?'ECO':(m[2]==='Diésel'?(y>=2015?'C':y>=2006?'B':'—'):(y>=2006?'C':y>=2001?'B':'—'));
     const cons={Diésel:5.4,Gasolina:6.6,Híbrido:4.6}[m[2]]+Math.min(1.2,age*.05);
     const taller=Math.min(130,22+age*7);
-    return {plate:p.slice(0,4)+' '+L,mod:m[0],tipo:m[1],comb:m[2],ano:y,km,val:v,col:c,etq,cons,taller,age};
+    return {plate:p.slice(0,4)+' '+L,key:KEYS[h%MOD.length],mod:m[0],tipo:m[1],comb:m[2],ano:y,km,val:v,col:c,etq,cons,taller,age};
   }
   /* coste de cada coche nuevo frente al tuyo */
   function calc(car){
@@ -51,14 +52,15 @@ const Cambio=(()=>{
     stage.innerHTML=`<div class="cx-scan"><div class="plate cx-plate-sm"><div class="eu">E</div><span>${esc(S.old.plate)}</span><i class="cx-beam"></i></div>
       <ul class="cx-steps"><li>Leyendo la matrícula</li><li>Buscando la ficha técnica</li><li>Comparando 1.284 ventas en tu zona</li><li>Calculando tu cambio</li></ul></div>`;
     $$('.cx-steps li',stage).forEach((li,i)=>setTimeout(()=>li.classList.add('ok'),350+i*420));
-    setTimeout(reveal,2100);
+    const mp=loadScript('assets/lib/modelos.js').catch(()=>{});
+    setTimeout(()=>mp.then(reveal),2100);
   }
   function reveal(){
     const o=S.old;S.list=order();S.i=0;
     stage.className='cx-stage';
     stage.innerHTML=`<div class="cx-road"><div class="cx-lane"></div>
-        <div class="cx-old" id="cxOld"><div class="cx-old-car">${svgCar(o.tipo,o.col[1])}</div>
-          <div class="cx-old-info"><small>Tu coche · ${esc(o.plate)}</small><b>${esc(o.mod)}</b><span>${o.ano} · ${num(o.km)} km (estimado) · ${esc(o.col[0])} ${etqHtml(o.etq)}</span>
+        <div class="cx-old" id="cxOld"><div class="cx-old-car">${window.DC_MODELOS&&DC_MODELOS[o.key]?`<img class="cx-real" src="${DC_MODELOS[o.key]}" alt="${esc(o.mod)}">`:svgCar(o.tipo,o.col[1])}</div>
+          <div class="cx-old-info"><small>Tu coche · ${esc(o.plate)}</small><b>${esc(o.mod)}</b><span>${o.ano} · ${num(o.km)} km (estimado) · ${esc(o.comb)} ${etqHtml(o.etq)}</span>
           <div class="cx-val">Vale hoy <b id="cxVal">0</b> €</div></div></div>
         <div class="cx-new" id="cxNew"></div></div>
       <div class="cx-result" id="cxRes"></div>`;
