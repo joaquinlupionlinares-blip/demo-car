@@ -54,7 +54,7 @@ const Adm=(()=>{
   const WMI={Porsche:'WP1',BMW:'WBA','Mercedes-AMG':'W1K',Tesla:'LRW',MINI:'WMW',Volkswagen:'WVW',Volvo:'YV1'};
   const PLATES=['4821 LKF','5307 LMB','2196 MNS','7714 NDP','1063 KXT','6650 LZH','3489 MRG','8125 MTJ'];
   function ensure(){let ch=false;const set=(k,v)=>{if(DB[k]===undefined){DB[k]=v;ch=true;}};
-    set('empresa',{razon:'DEMO-CAR Automoción, S.L.',cif:'B00000000',dom:'Av. de la Demostración, 1, nave 4',cp:'28000',ciudad:'Madrid',tel:'910 000 000',email:'hola@demo-car.example',iban:'ES00 0000 0000 0000 0000 0000',registro:'Registro Mercantil de Madrid (datos de ejemplo)',firma:'Marta Ruiz',cargo:'Gerente'});
+    set('empresa',{...BRAND.empresa,iban:'ES00 0000 0000 0000 0000 0000',registro:'Registro Mercantil de Madrid (datos de ejemplo)',firma:'Marta Ruiz',cargo:'Gerente'});
     set('vehLegal',Object.fromEntries(CARS.map((c,i)=>[c.id,{mat:PLATES[i%PLATES.length],vin:(WMI[c.marca]||'VF1')+'ZZZ'+String(10+i)+'Z'+'KLMNPRS'[i%7]+String(100+i*7).padStart(6,'0'),fmat:`${c.ano}-0${(i%8)+2}-1${i%9}`,itv:`${Math.max(c.ano+4,Y())}-0${(i%8)+2}-1${i%9}`,regimen:c.id==='tesla'||c.id==='330e'?'general':'rebu'}])));
     set('series',{});set('ventas',[]);set('compras',[]);set('docs',[]);set('traspasos',[]);set('perm',{});set('msgCfg',{modo:'simulado'});set('recs',[]);
     set('horario',{m:['09:00','15:00'],t:['14:30','20:30'],s:['10:00','14:00']});
@@ -74,7 +74,7 @@ const Adm=(()=>{
   /* ---------- documentos: vista previa y PDF (imprimir) ---------- */
   function paper(inner,{demo=true}={}){const e=DB.empresa;
     return `<div class="doc">${demo?'<div class="doc-wm">DOCUMENTO DE DEMOSTRACIÓN · SIN VALIDEZ</div>':''}
-      <header class="doc-hd"><div class="doc-logo"><span>DEMO</span><i>-CAR</i></div><div class="doc-emp"><b>${esc(e.razon)}</b><br>CIF ${esc(e.cif)} · ${esc(e.dom)}, ${esc(e.cp)} ${esc(e.ciudad)}<br>${esc(e.tel)} · ${esc(e.email)}</div></header>${inner}
+      <header class="doc-hd"><div class="doc-logo">${BRAND.logoHtml()}</div><div class="doc-emp"><b>${esc(e.razon)}</b><br>CIF ${esc(e.cif)} · ${esc(e.dom)}, ${esc(e.cp)} ${esc(e.ciudad)}<br>${esc(e.tel)} · ${esc(e.email)}</div></header>${inner}
       <footer class="doc-ft">${esc(e.razon)} · ${esc(e.registro)}. Modelo de ejemplo: revisar con un abogado o asesor antes de usarlo de verdad.</footer></div>`;}
   function preview(inner,{titulo='Documento',acciones=''}={}){
     openModal(`<div class="pv-top"><div><span class="kicker">Vista previa</span><h2>${esc(titulo)}</h2></div><div class="pv-acts">${acciones}<button class="btn btn-acc btn-sm" data-act="adm-print">⎙ Imprimir o guardar PDF</button></div></div><div class="pv-paper" id="pvPaper">${paper(inner)}</div>`,{wide:true});

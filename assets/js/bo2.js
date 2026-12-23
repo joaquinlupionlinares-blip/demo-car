@@ -181,7 +181,7 @@ ACT['soon-doc']=()=>toast('Arrastra un PDF o Word: la IA lo aprende en segundos 
 /* =====================================================================
    RESEÑAS
    ===================================================================== */
-function rvReply(r){const f=r.nom.split(' ')[0];if(r.st<=2)return `Hola ${f}, lamentamos de verdad la espera: no es lo que queremos que viva nadie que viene con cita. Ya hemos cambiado cómo preparamos las visitas para que no se repita. Nos encantaría compensarte: escríbenos al 600 000 000 y lo hablamos personalmente. Gracias por contárnoslo. — Marta, gerente de DEMO-CAR`;
+function rvReply(r){const f=r.nom.split(' ')[0];if(r.st<=2)return `Hola ${f}, lamentamos de verdad la espera: no es lo que queremos que viva nadie que viene con cita. Ya hemos cambiado cómo preparamos las visitas para que no se repita. Nos encantaría compensarte: escríbenos al 600 000 000 y lo hablamos personalmente. Gracias por contárnoslo. — Marta, gerente de ${BRAND.nombre}`;
   if(r.st===3||r.st===4)return `¡Gracias, ${f}! Nos alegra que el trato y el coche estuvieran a la altura. Tomamos nota del retraso en la entrega para mejorarlo. ¡Disfruta del coche y aquí nos tienes!`;
   return `¡Muchísimas gracias, ${f}! Nos hace mucha ilusión leer esto. Disfruta del coche y aquí nos tienes para lo que necesites. 🚗`;}
 BO.views.resenas={
@@ -216,7 +216,7 @@ BO.views.tasaciones={
     openModal(`<h2 style="font-size:28px">Oferta a ${esc(t.nom)}</h2><p class="mut">${esc(t.coche)} · la IA calculó ${eur(t.min)} – ${eur(t.max)}</p><div class="quiz-big" style="margin:20px 0 6px"><span id="ofV">${num(mid)}</span> €</div>
       <input type="range" id="ofR" min="${Math.round(t.min*.9/100)*100}" max="${t.max}" step="100" value="${mid}"><div class="val-legend" style="margin-top:6px"><span>${eur(t.min*.9)}</span><span>${eur(t.max)}</span></div>
       <div class="wa" style="margin-top:18px"><div class="wa-msg" id="ofMsg"></div></div><button class="btn btn-ok" style="width:100%;margin-top:14px" id="ofSend">💬 Enviar oferta por WhatsApp</button>`);fillAll($('#modal'));
-    const upd=()=>{const v=+$('#ofR').value;$('#ofV').textContent=num(v);$('#ofMsg').innerHTML=`Hola ${esc(t.nom.split(' ')[0])}, soy Sergio, de DEMO-CAR. Hemos revisado tu ${esc(t.coche.split(' · ')[0])}: te ofrecemos <b>${eur(v)}</b>, válido 7 días. Si lo usas como entrada, te sumamos 300 € más. ¿Te reservo una hora para cerrarlo?<small>ahora</small>`;};
+    const upd=()=>{const v=+$('#ofR').value;$('#ofV').textContent=num(v);$('#ofMsg').innerHTML=`Hola ${esc(t.nom.split(' ')[0])}, soy Sergio, de ${BRAND.corto}. Hemos revisado tu ${esc(t.coche.split(' · ')[0])}: te ofrecemos <b>${eur(v)}</b>, válido 7 días. Si lo usas como entrada, te sumamos 300 € más. ¿Te reservo una hora para cerrarlo?<small>ahora</small>`;};
     $('#ofR').oninput=upd;upd();$('#ofSend').onclick=()=>{t.oferta=+$('#ofR').value;t.st='off';t.asig=t.asig||'Sergio';save();closeModal();boGo('tasaciones');toast('💬 Oferta enviada por WhatsApp');};};},
   live(){boGo('tasaciones');}
 };

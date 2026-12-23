@@ -86,7 +86,7 @@ function seed(){
   const wk=monday();
   const day=i=>dk(addDays(wk,i));
   const todayI=clamp((new Date().getDay()+6)%7,0,5);
-  const d=DB={v:1,created:now,seq:1000,
+  const d=DB={v:1,created:now,seq:1000,marca:window.BRAND?.id||'demo',
     estadoCoche:{},
     leads:[
       {id:1,nom:'Pedro Alonso',tel:'611 204 118',car:'x5',src:'portal',col:'nuevo',at:now-22*M,asig:null,score:3,msg:'¿Admitís mi Audi Q5 como parte del pago? ¿Tiene los 7 asientos?'},
@@ -190,7 +190,7 @@ function seed(){
   save();return d;
 }
 function save(){try{localStorage.setItem(DB_KEY,JSON.stringify(DB));save.err=0;}catch(e){if(!save.err){save.err=1;console.error(e);try{toast('⚠ No se ha podido guardar: el navegador no tiene más espacio para la demo.',5000);}catch(_){}}}}
-function load(){try{const s=localStorage.getItem(DB_KEY);if(s){const d=JSON.parse(s);if(d&&d.v===1&&Date.now()-d.created<3*864e5){DB=d;return;}}}catch(e){}seed();}
+function load(){try{const s=localStorage.getItem(DB_KEY);if(s){const d=JSON.parse(s);if(d&&d.v===1&&Date.now()-d.created<3*864e5&&(d.marca||'demo')===(window.BRAND?.id||'demo')){DB=d;return;}}}catch(e){}seed();}
 load();
 /* otra pestaña ha guardado: esta toma sus datos para no pisar facturas ni números con datos viejos */
 window.addEventListener('storage',e=>{if(e.key!==DB_KEY||!e.newValue)return;let d;try{d=JSON.parse(e.newValue);}catch(_){return;}if(!d||d.v!==1)return;

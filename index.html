@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="assets/css/demo.css">
 <link rel="stylesheet" href="assets/css/admin.css">
 <link rel="stylesheet" href="assets/css/responsive.css">
+<link rel="stylesheet" href="assets/css/portada.css">
 </head>
 <body class="mode-web">
 
@@ -25,7 +26,7 @@
 <!-- =============================================================== -->
 <div id="appWeb">
   <header class="w-head" id="wHead">
-    <a class="brand" href="#top" data-scroll="top"><span class="brand-mark"></span><b>DEMO</b><i>-CAR</i></a>
+    <a class="brand" href="#top" data-scroll="top" data-b="logo"><span class="brand-mark"></span><b>DEMO</b><i>-CAR</i></a>
     <nav class="w-nav" id="wNav">
       <a data-scroll="stock">Coches</a>
       <a data-scroll="showroom">Píntalo</a>
@@ -43,40 +44,36 @@
   <section class="gx" id="top">
     <div class="gx-sticky" id="gxSticky">
       <div class="gx-stage"><div class="gx-frame" id="gxFrame"></div></div>
+      <h1 class="gx-rotulo" id="gxRotulo" data-b="rotulo">DEMO-CAR</h1>
+      <div class="gx-stage gx-stage-c" aria-hidden="true"><div class="gx-frame" id="gxFrameC"></div></div>
       <div class="gx-dark" aria-hidden="true"></div>
       <div class="gx-stage gx-stage-l" aria-hidden="true"><div class="gx-frame" id="gxFrameL"></div></div>
       <div class="gx-glare" aria-hidden="true"></div>
       <div class="gx-flare" id="gxFlare" aria-hidden="true"><i></i><i></i></div>
       <div class="gx-intro" id="gxIntro">
-        <span class="gx-tag">DEMO-CAR · Garaje 01 · 23:47</span>
+        <span class="gx-tag"><span data-b="corto">DEMO-CAR</span> · Garaje 01 · 23:47</span>
         <p>Shh… estás dentro.</p>
         <small><span class="gx-torch"></span><span class="only-fine">Mueve el ratón: es tu linterna</span><span class="only-coarse">Mueve el móvil o el dedo: es tu linterna</span></small>
       </div>
-      <button class="gx-ignite" id="gxIgnite" hidden aria-label="Mantén pulsado para arrancar el coche">
+      <div class="gx-hint" id="gxHint" hidden><span class="gx-hint-k">Paso 1</span><b>Para encender la web,<br><span class="grad">arranca el coche</span></b><i aria-hidden="true"></i></div>
+      <button class="gx-ignite" id="gxIgnite" hidden aria-label="Arrancar el coche y encender la web">
         <svg viewBox="0 0 120 120" aria-hidden="true"><circle class="bg" cx="60" cy="60" r="54"/><circle class="fg" cx="60" cy="60" r="54"/></svg>
         <span><b>START</b><small>ENGINE</small></span>
-        <em>Mantén pulsado para arrancar</em>
+        <em>Toca START</em>
       </button>
-      <div class="gx-copy" id="gxCopy">
-        <div class="hero-kicker"><span class="dot-live"></span> <b id="liveViewers">23</b> personas en el garaje ahora mismo</div>
-        <h1>Esto no es una web.<br><span class="grad">Es tu garaje.</span></h1>
-        <p class="hero-sub">Enciéndelo, rodéalo, ponlo en la puerta de tu casa y descubre cuánto te cuesta cambiar el tuyo. Sin moverte del sofá.</p>
-        <div class="hero-cta">
-          <button class="btn btn-acc btn-lg" data-scroll="cambio">🔑 ¿Cuánto me cuesta cambiar el mío?</button>
-          <button class="btn btn-glass btn-lg" data-act="ar-open">📱 Ponlo en tu puerta</button>
+      <div class="gx-body" id="gxCopy">
+        <div class="gx-car" id="gxCar"><button class="gx-rev" id="gxRev" hidden aria-label="Mantén pulsado para acelerar"><b>ACELERA</b><small>mantén pulsado</small></button></div>
+        <div class="gx-datos" data-b="datos"></div>
+        <div class="gx-cta">
+          <p class="gx-lema" data-b="lema">Esto no es una web. <span class="grad">Es tu garaje.</span></p>
+          <div class="hero-cta">
+            <button class="btn btn-acc btn-lg" data-scroll="cambio">🔑 ¿Cuánto me cuesta cambiar el mío?</button>
+            <button class="btn btn-glass btn-lg" data-act="ar-open">📱 Ponlo en tu puerta</button>
+          </div>
+          <div class="gx-links"><button class="link" data-scroll="stock">Ver los coches</button><span>·</span><button class="link" data-act="quiz">✦ Encuéntralo en 3 preguntas</button></div>
         </div>
-        <div class="gx-links"><button class="link" data-scroll="stock">Ver los coches</button><span>·</span><button class="link" data-act="quiz">✦ Encuéntralo en 3 preguntas</button></div>
-      </div>
-      <button class="gx-rev" id="gxRev" hidden aria-label="Mantén pulsado para acelerar"><b>ACELERA</b><small>mantén pulsado</small></button>
-      <div class="gx-caps" aria-hidden="true">
-        <div class="gx-cap l" data-a=".13" data-b=".31"><b>150</b><span>puntos revisados<br>y el informe firmado</span></div>
-        <div class="gx-cap r" data-a=".32" data-b=".49"><b>12 meses</b><span>de garantía,<br>ampliable a 36</span></div>
-        <div class="gx-cap l" data-a=".5" data-b=".67"><b>0 €</b><span>entrega en tu casa<br>en toda España</span></div>
-        <div class="gx-cap r" data-a=".68" data-b=".85"><b>4,9 ★</b><span>312 opiniones<br>de clientes reales</span></div>
-        <div class="gx-cap c" data-a=".9" data-b="1.2"><b>Ahora, elige el tuyo.</b></div>
       </div>
       <div class="gx-ui"><button class="pbtn pulse" id="gxSound">🔈 Toca para oír el garaje</button><button class="pbtn" id="gxSkip">Encender luces →</button></div>
-      <div class="gx-scroll" id="gxScroll">Baja despacio<i></i></div>
     </div>
   </section>
 
@@ -171,7 +168,7 @@
   <!-- OPINIONES -->
   <section class="w-sec" id="opiniones">
     <div class="sec-head">
-      <div><span class="kicker">4,9 ★ de media</span><h2>Lo que dicen nuestros clientes</h2></div>
+      <div><span class="kicker" data-b="kopi">4,9 ★ de media</span><h2>Lo que dicen nuestros clientes</h2></div>
       <div class="rev-nav"><button class="icon-btn" id="revPrev">‹</button><button class="icon-btn" id="revNext">›</button></div>
     </div>
     <div class="rev-track" id="revTrack"></div>
@@ -192,13 +189,13 @@
       </div>
       <div class="map" aria-label="Mapa de ejemplo">
         <svg viewBox="0 0 600 380" preserveAspectRatio="xMidYMid slice"><defs><pattern id="mgrid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="rgba(255,255,255,.05)"/></pattern></defs><rect width="600" height="380" fill="#0e1014"/><rect width="600" height="380" fill="url(#mgrid)"/><path d="M-10 250 C120 230 200 120 330 140 S520 60 620 90" stroke="#1f2430" stroke-width="26" fill="none"/><path d="M-10 250 C120 230 200 120 330 140 S520 60 620 90" stroke="#2a3140" stroke-width="2" stroke-dasharray="10 12" fill="none"/><path d="M180 -10 L260 400" stroke="#1a1e27" stroke-width="16"/><path d="M420 -10 C400 120 470 260 440 400" stroke="#1a1e27" stroke-width="12"/></svg>
-        <div class="map-pin"><span></span><b>DEMO-CAR</b><small>A 2 min de la salida 14</small></div>
+        <div class="map-pin"><span></span><b data-b="nombre">DEMO-CAR</b><small data-b="lugar">A 2 min de la salida 14</small></div>
       </div>
     </div>
   </section>
 
   <footer class="w-foot">
-    <div class="brand"><span class="brand-mark"></span><b>DEMO</b><i>-CAR</i></div>
+    <div class="brand" data-b="logo"><span class="brand-mark"></span><b>DEMO</b><i>-CAR</i></div>
     <p>Demo interactiva. Coches, precios, opiniones y personas son de ejemplo.</p>
     <p class="cred" id="credits"></p>
   </footer>
@@ -222,7 +219,7 @@
   <!-- CHAT IA -->
   <button class="chat-fab" id="chatFab" aria-label="Abrir el asistente"><span class="cf-ico">✦</span><span class="cf-txt">¿Te ayudo a elegir?</span><i class="cf-dot"></i></button>
   <div class="chat" id="chat" hidden>
-    <div class="chat-head"><div class="chat-av">L</div><div><b>Lía · asistente de DEMO-CAR</b><small><span class="dot-live"></span> Responde al momento, 24 h</small></div><button class="icon-btn" id="chatClose" aria-label="Cerrar">✕</button></div>
+    <div class="chat-head"><div class="chat-av">L</div><div><b>Lía · asistente de <span data-b="nombre">DEMO-CAR</span></b><small><span class="dot-live"></span> Responde al momento, 24 h</small></div><button class="icon-btn" id="chatClose" aria-label="Cerrar">✕</button></div>
     <div class="chat-body" id="chatBody"></div>
     <div class="chat-quick" id="chatQuick"></div>
     <form class="chat-in" id="chatForm" autocomplete="off"><input id="chatInput" placeholder="Escribe tu pregunta…" aria-label="Mensaje"><button class="btn btn-acc btn-sm" type="submit">Enviar</button></form>
@@ -234,7 +231,7 @@
 <!-- =============================================================== -->
 <div id="appBo" hidden>
   <aside class="bo-side" id="boSide">
-    <div class="brand bo-brand"><span class="brand-mark"></span><b>DEMO</b><i>-CAR</i><small>Trastienda</small></div>
+    <div class="brand bo-brand" data-b="logo" data-extra="Trastienda"><span class="brand-mark"></span><b>DEMO</b><i>-CAR</i><small>Trastienda</small></div>
     <nav class="bo-nav" id="boNav">
       <button data-v="inicio" class="on"><i>◎</i>Inicio</button>
       <button data-v="leads"><i>⚡</i>Clientes<em id="nLeads"></em></button>
@@ -276,6 +273,7 @@
 <div class="toast" id="toast"></div>
 <div class="live-pop" id="livePop"></div>
 
+<script src="assets/js/brand.js"></script>
 <script src="assets/js/core.js"></script>
 <script src="assets/js/likes.js"></script>
 <script src="assets/js/web.js"></script>

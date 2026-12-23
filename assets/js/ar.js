@@ -8,7 +8,7 @@ const ARDoor=(()=>{
   const camOK=!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)&&secure;
   const published=/^https:/.test(location.protocol);
   const segOK=/^https?:/.test(location.protocol)&&typeof WebAssembly==='object';   /* el recorte de personas no carga desde un archivo local */
-  const PUBLIC_URL='https://joaquinlupionlinares-blip.github.io/demo-car/';
+  const PUBLIC_URL=BRAND.url;
   const carUrl=()=>(published?location.origin+location.pathname:PUBLIC_URL)+'#coche='+CAR;
   let paint={color:null,finish:'metal',idx:0,name:'Gris volcán metalizado (el suyo)'},vw='04';
 
@@ -18,16 +18,20 @@ const ARDoor=(()=>{
   const FD=getComputedStyle(document.documentElement).getPropertyValue('--disp').trim()||'Arial';
   const FB=getComputedStyle(document.documentElement).getPropertyValue('--body').trim()||'Arial';
   function rr(g,x,y,w,h,r){g.beginPath();g.roundRect?g.roundRect(x,y,w,h,r):g.rect(x,y,w,h);}
+  const LOGO=BRAND.logo?Object.assign(new Image(),{src:BRAND.logo}):null;
   function brand(g,W,H,info={}){
     const c=carById(CAR),u=Math.min(W,H)/100,ls=v=>{if('letterSpacing' in g)g.letterSpacing=v;};
     g.save();
     /* logo arriba a la izquierda */
+    if(LOGO&&LOGO.complete&&LOGO.naturalWidth){const lh=7.4*u,lx=3.2*u,ly=3.2*u,ih=lh*.56,iw=ih*LOGO.naturalWidth/LOGO.naturalHeight;
+      g.fillStyle='rgba(8,9,12,.62)';rr(g,lx,ly,iw+3.4*u,lh,lh/2);g.fill();g.drawImage(LOGO,lx+1.7*u,ly+(lh-ih)/2,iw,ih);}
+    else{
     g.font=`800 ${3.9*u}px ${FD}`;ls(`${.15*u}px`);const tw1=g.measureText('DEMO').width,tw2=g.measureText('-CAR').width;
     const lh=7.4*u,lx=3.2*u,ly=3.2*u,lw=lh*.62+1.6*u+tw1+tw2+2.6*u;
     g.fillStyle='rgba(8,9,12,.62)';rr(g,lx,ly,lw,lh,lh/2);g.fill();
     const m=lh*.62,mx=lx+lh*.19,my=ly+lh*.19;const gr=g.createLinearGradient(mx,my,mx+m,my+m);gr.addColorStop(0,'#ff4b2b');gr.addColorStop(1,'#ffb547');g.fillStyle=gr;rr(g,mx,my,m,m,m*.3);g.fill();
     g.fillStyle='#fff';g.beginPath();g.moveTo(mx+m*.36,my+m*.27);g.lineTo(mx+m*.64,my+m*.27);g.lineTo(mx+m*.8,my+m*.66);g.lineTo(mx+m*.2,my+m*.66);g.closePath();g.fill();
-    g.textBaseline='middle';g.fillText('DEMO',mx+m+1.4*u,ly+lh/2+.2*u);g.fillStyle='#ff8a3d';g.fillText('-CAR',mx+m+1.4*u+tw1,ly+lh/2+.2*u);
+    g.textBaseline='middle';g.fillText('DEMO',mx+m+1.4*u,ly+lh/2+.2*u);g.fillStyle='#ff8a3d';g.fillText('-CAR',mx+m+1.4*u+tw1,ly+lh/2+.2*u);}
     /* franja de abajo */
     const bh=Math.min(H*.34,30*u);const bg=g.createLinearGradient(0,H-bh,0,H);bg.addColorStop(0,'rgba(0,0,0,0)');bg.addColorStop(.45,'rgba(0,0,0,.6)');bg.addColorStop(1,'rgba(0,0,0,.88)');g.fillStyle=bg;g.fillRect(0,H-bh,W,bh);
     const q=17*u,qx=W-q-3.2*u,qy=H-q-3.6*u;
@@ -35,7 +39,7 @@ const ARDoor=(()=>{
       g.font=`600 ${1.9*u}px ${FB}`;ls('0px');g.fillStyle='rgba(255,255,255,.85)';g.textAlign='center';g.fillText('Escanéalo y míralo',qx+q/2,qy-2.4*u);g.textAlign='left';}
     const tx=3.4*u,maxW=(QR?qx-4*u:W-6*u)-tx;
     g.textBaseline='alphabetic';
-    g.font=`700 ${2.1*u}px ${FB}`;ls(`${.35*u}px`);g.fillStyle='#ff8a3d';g.fillText(info.kicker||'MI PRÓXIMO COCHE',tx,H-17.6*u,maxW);
+    g.font=`700 ${2.1*u}px ${FB}`;ls(`${.35*u}px`);g.fillStyle=getComputedStyle(document.documentElement).getPropertyValue('--acc2').trim()||'#ff8a3d';g.fillText(info.kicker||'MI PRÓXIMO COCHE',tx,H-17.6*u,maxW);
     g.font=`800 ${5.4*u}px ${FD}`;ls('0px');g.fillStyle='#fff';g.fillText(c.nombre,tx,H-11.6*u,maxW);
     g.font=`500 ${2.5*u}px ${FB}`;g.fillStyle='rgba(255,255,255,.85)';g.fillText(`${info.name||c.color} · desde ${eur(c.cuota)}/mes`,tx,H-7.6*u,maxW);
     g.font=`600 ${2.2*u}px ${FB}`;g.fillStyle='rgba(255,255,255,.62)';g.fillText('Pruébalo gratis: reserva en la web del concesionario',tx,H-4.2*u,maxW);

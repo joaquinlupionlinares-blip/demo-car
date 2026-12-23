@@ -149,11 +149,11 @@ function moveLead(id,col,opt={}){
 }
 function aiReply(l){
   const c=carById(l.car);const f=l.nom.split(' ')[0];const me=l.asig||'Javier';const m=(l.msg||'').toLowerCase();
-  if(/parte del pago|admit|tasa/.test(m))return `Hola ${f}, soy ${me}, de DEMO-CAR. ¡Claro que sí! Mándame 6 fotos de tu coche, los km y la ficha técnica y en menos de 2 horas tienes la tasación. ${c?`Y sí, el ${c.nombre} tiene ${c.plazas} plazas. `:''}¿Te va bien venir a verlo y lo tasamos ese mismo día?`;
-  if(/cargador|incluye/.test(m))return `Hola ${f}, soy ${me}, de DEMO-CAR. El precio incluye el cable de carga; el cargador de pared te lo instalamos con un 20 % de descuento (unos 690 € instalado). ¿Tienes plaza de garaje propia? Si quieres, te reservo una prueba esta semana.`;
-  if(/financ|entrada|meses/.test(m))return `Hola ${f}, soy ${me}, de DEMO-CAR. Con 15.000 € de entrada y 60 meses, el ${c?c.nombre:'coche'} te sale en ${c?eur(cuota(c.precio,60,15000)):'—'}/mes. Te preparo el estudio hoy mismo, solo necesito tu DNI y la última nómina. ¿Te lo mando por aquí?`;
-  if(/color/.test(m))return `Hola ${f}, soy ${me}, de DEMO-CAR. Ahora mismo lo tenemos en ${c?c.color.toLowerCase():'este color'}, pero en 2 semanas nos entra uno en blanco. ¿Quieres que te lo reserve antes de publicarlo?`;
-  return `Hola ${f}, soy ${me}, de DEMO-CAR. Gracias por escribirnos por el ${c?c.nombre:'coche'}. ¿Cuándo te vendría bien verlo? Te lo tenemos preparado, limpio y con el depósito lleno.`;
+  if(/parte del pago|admit|tasa/.test(m))return `Hola ${f}, soy ${me}, de ${BRAND.corto}. ¡Claro que sí! Mándame 6 fotos de tu coche, los km y la ficha técnica y en menos de 2 horas tienes la tasación. ${c?`Y sí, el ${c.nombre} tiene ${c.plazas} plazas. `:''}¿Te va bien venir a verlo y lo tasamos ese mismo día?`;
+  if(/cargador|incluye/.test(m))return `Hola ${f}, soy ${me}, de ${BRAND.corto}. El precio incluye el cable de carga; el cargador de pared te lo instalamos con un 20 % de descuento (unos 690 € instalado). ¿Tienes plaza de garaje propia? Si quieres, te reservo una prueba esta semana.`;
+  if(/financ|entrada|meses/.test(m))return `Hola ${f}, soy ${me}, de ${BRAND.corto}. Con 15.000 € de entrada y 60 meses, el ${c?c.nombre:'coche'} te sale en ${c?eur(cuota(c.precio,60,15000)):'—'}/mes. Te preparo el estudio hoy mismo, solo necesito tu DNI y la última nómina. ¿Te lo mando por aquí?`;
+  if(/color/.test(m))return `Hola ${f}, soy ${me}, de ${BRAND.corto}. Ahora mismo lo tenemos en ${c?c.color.toLowerCase():'este color'}, pero en 2 semanas nos entra uno en blanco. ¿Quieres que te lo reserve antes de publicarlo?`;
+  return `Hola ${f}, soy ${me}, de ${BRAND.corto}. Gracias por escribirnos por el ${c?c.nombre:'coche'}. ¿Cuándo te vendría bien verlo? Te lo tenemos preparado, limpio y con el depósito lleno.`;
 }
 function openLead(id){
   const l=DB.leads.find(x=>x.id===id);if(!l)return;const c=carById(l.car);

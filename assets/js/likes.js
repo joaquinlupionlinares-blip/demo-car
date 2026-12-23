@@ -69,7 +69,7 @@ document.addEventListener('submit',e=>{
 /* Google: ficha de concesionario y de cada coche con datos estructurados (schema.org) */
 (function seo(){
   const base=location.href.split('#')[0];
-  const data={'@context':'https://schema.org','@type':'AutoDealer',name:'DEMO-CAR',url:base,
+  const data={'@context':'https://schema.org','@type':'AutoDealer',name:BRAND.nombre,url:base,
     makesOffer:CARS.map(c=>({'@type':'Offer',price:c.precio,priceCurrency:'EUR',availability:'https://schema.org/InStock',url:base+'#coche='+c.id,
       itemOffered:{'@type':'Car',name:c.nombre,brand:{'@type':'Brand',name:c.marca},model:c.modelo,vehicleModelDate:String(c.ano),
         mileageFromOdometer:{'@type':'QuantitativeValue',value:c.km,unitCode:'KMT'},fuelType:c.comb,vehicleTransmission:c.cambio,image:new URL(c.img,base).href,

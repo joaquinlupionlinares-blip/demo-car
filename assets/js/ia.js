@@ -22,7 +22,7 @@ const IA=(()=>{
     if(o.car&&o.car!==ctxCar){ctxCar=o.car;if(body.children.length){say(`Vamos con el <b>${esc(ctxCar.nombre)}</b>. ¿Qué quieres saber?`,['¿Qué cuota me sale?','Reservar una prueba','¿Tiene garantía?','Hablar con una persona']);setTimeout(()=>$('#chatInput').focus(),50);return;}}
     if(!body.children.length){
       add(`Ahora mismo · ${DB.ia.skills.noche||new Date().getHours()<21?'respondo al momento':'fuera de horario, pero respondo igual'}`,'s');
-      const hi=ctxCar?`¡Hola! Soy ${nombre()}, la asistente de DEMO-CAR 👋 Veo que miras el <b>${esc(ctxCar.nombre)}</b>. ¿Qué quieres saber?`:`¡Hola! Soy ${nombre()}, la asistente de DEMO-CAR 👋 Te ayudo a elegir coche, calcular la cuota, tasar el tuyo o reservar una prueba. ¿Qué buscas?`;
+      const hi=ctxCar?`¡Hola! Soy ${nombre()}, la asistente de ${BRAND.corto} 👋 Veo que miras el <b>${esc(ctxCar.nombre)}</b>. ¿Qué quieres saber?`:`¡Hola! Soy ${nombre()}, la asistente de ${BRAND.corto} 👋 Te ayudo a elegir coche, calcular la cuota, tasar el tuyo o reservar una prueba. ¿Qué buscas?`;
       say(hi,ctxCar?['¿Qué cuota me sale?','Reservar una prueba','¿Tiene garantía?']:['SUV por menos de 600 €/mes','Tasar mi coche','Reservar una prueba','¿Tenéis eléctricos?'],500);
     }
     setTimeout(()=>$('#chatInput').focus(),50);

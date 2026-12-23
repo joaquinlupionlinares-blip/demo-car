@@ -9,7 +9,7 @@ document.addEventListener('click',e=>{const s=e.target.closest('[data-scroll]');
 $('#burger').onclick=()=>$('#wNav').classList.toggle('open');
 
 /* gente mirando (simulado) */
-(function live(){const el=$('#liveViewers');let v=18+hash(new Date().getHours())%14;el.textContent=v;setInterval(()=>{v=clamp(v+Math.round((Math.random()-.45)*3),12,41);el.textContent=v;},4000);})();
+(function live(){const el=$('#liveViewers');if(!el)return;let v=18+hash(new Date().getHours())%14;el.textContent=v;setInterval(()=>{v=clamp(v+Math.round((Math.random()-.45)*3),12,41);el.textContent=v;},4000);})();
 const vistasHoy=c=>4+(hash(c.id+new Date().toDateString())%19)+(c.dest<=3?8:0)+actCount('vista',c.id,1);
 
 /* ---------- favoritos ---------- */
@@ -151,7 +151,7 @@ ACT['ficha-book']=()=>{const el=$('#fBookSec');$('#fichaScroll').scrollTo({top:e
 Bus.on('esc',()=>{if(Ficha.car)Ficha.close();});
 $('#fbFav').onclick=()=>Ficha.car&&toggleFav(Ficha.car.id);
 document.addEventListener('click',e=>{const b=e.target.closest('.f-like');if(b)toggleFav(b.dataset.id);});
-ACT['share']=async()=>{const c=Ficha.car;const url=location.href.split('#')[0]+(c?'#coche='+c.id:'');try{if(navigator.share){await navigator.share({title:c?c.nombre:'DEMO-CAR',url});return;}await navigator.clipboard.writeText(url);toast('🔗 Enlace copiado');}catch(e){toast('🔗 '+url);}};
+ACT['share']=async()=>{const c=Ficha.car;const url=location.href.split('#')[0]+(c?'#coche='+c.id:'');try{if(navigator.share){await navigator.share({title:c?c.nombre:BRAND.nombre,url});return;}await navigator.clipboard.writeText(url);toast('🔗 Enlace copiado');}catch(e){toast('🔗 '+url);}};
 
 function fichaHtml(c){
   const st=estado(c.id);
@@ -227,7 +227,7 @@ function fichaHtml(c){
 function simCard(c){return `<div class="sim" data-act="open-car" data-id="${c.id}"><img src="${c.img}" alt="" loading="lazy"><div><b>${esc(c.nombre)}</b><small>${c.ano} · ${num(c.km)} km · ${eur(c.precio)}</small></div></div>`;}
 function similares(c){return CARS.filter(x=>x.id!==c.id).map(x=>({x,s:(x.tipo===c.tipo?0:1)+Math.abs(x.precio-c.precio)/20000})).sort((a,b)=>a.s-b.s).slice(0,3).map(o=>o.x);}
 function passport(c){
-  const age=new Date().getFullYear()-c.ano;const out=[['Hoy · Inspección DEMO-CAR','150 puntos revisados · aprobado']];
+  const age=new Date().getFullYear()-c.ano;const out=[['Hoy · Inspección '+BRAND.corto,'150 puntos revisados · aprobado']];
   const step=c.ev?30000:20000;let k=Math.floor(c.km/step)*step;let y=new Date().getFullYear();
   out.push([`${MESES[(hash(c.id)%9)+2]} ${y} · Revisión oficial`,`${num(Math.max(c.km-800,1000))} km · aceite, filtros y frenos`]);
   for(let i=0;i<3&&k>step;i++){k-=step;y--;if(y<=c.ano)break;out.push([`${y} · Revisión`,`${num(k)} km · servicio oficial`]);}
@@ -587,14 +587,14 @@ function renderBooking(el,c,{compact=false}={}){
     const first=n.split(' ')[0];
     el.innerHTML=`<div class="book"><div class="ok-big"><div class="tick">✓</div><h3 style="font-size:26px">¡Hecho, ${esc(first)}!</h3><p class="mut">${BK_TIPOS[S.tipo][1]} del <b style="color:#fff">${esc(c.nombre)}</b><br>${esc(fmtDia(S.dia))} a las ${S.h} · te atiende ${esc(STAFF[asig].n)}</p>
       <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:16px"><button class="btn btn-dark btn-sm" data-act="ics" data-id="${id}">📅 Añadir a mi calendario</button><button class="btn btn-acc btn-sm" data-act="go-bo" data-v="agenda">Ver cómo le llega al equipo →</button></div></div>
-      <div class="wa"><div class="wa-head">● WhatsApp · DEMO-CAR</div><div class="wa-msg">Hola ${esc(first)} 👋 Te confirmamos tu ${tipoTxt} del <b>${esc(c.nombre)}</b> el ${esc(fmtDia(S.dia))} a las ${S.h}. ${S.tipo==='video'?'Te llamaremos por videollamada a este número.':'El coche te estará esperando limpio y con el depósito lleno.'} Te atiende ${esc(STAFF[asig].n.split(' ')[0])}. ¿Necesitas cambiar algo? Responde a este mensaje.<small>ahora ✓✓</small></div>
+      <div class="wa"><div class="wa-head">● WhatsApp · ${BRAND.corto}</div><div class="wa-msg">Hola ${esc(first)} 👋 Te confirmamos tu ${tipoTxt} del <b>${esc(c.nombre)}</b> el ${esc(fmtDia(S.dia))} a las ${S.h}. ${S.tipo==='video'?'Te llamaremos por videollamada a este número.':'El coche te estará esperando limpio y con el depósito lleno.'} Te atiende ${esc(STAFF[asig].n.split(' ')[0])}. ¿Necesitas cambiar algo? Responde a este mensaje.<small>ahora ✓✓</small></div>
       <div class="wa-msg" style="margin-top:8px;opacity:.75">Recordatorio automático: te escribiremos el día antes para confirmar. 🔔<small>programado</small></div></div></div>`;
   };
   draw();
 }
 ACT['ics']=a=>{const x=DB.citas.find(c=>c.id==a.dataset.id);if(!x)return;const c=carById(x.car);const [y,m,d]=x.dia.split('-');const [hh,mm]=x.h.split(':');const end=new Date(+y,m-1,+d,+hh,+mm+x.dur);const p=n=>String(n).padStart(2,'0');
   const fmt=dt=>`${dt.getFullYear()}${p(dt.getMonth()+1)}${p(dt.getDate())}T${p(dt.getHours())}${p(dt.getMinutes())}00`;
-  download('cita-demo-car.ics',`BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//DEMO-CAR//ES\r\nBEGIN:VEVENT\r\nUID:${x.id}@demo-car\r\nDTSTAMP:${fmt(new Date())}\r\nDTSTART:${y}${m}${d}T${hh}${mm}00\r\nDTEND:${fmt(end)}\r\nSUMMARY:${BK_TIPOS[x.tipo][1]} · ${c.nombre} (DEMO-CAR)\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n`,'text/calendar');};
+  download('cita-demo-car.ics',`BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//${BRAND.corto}//ES\r\nBEGIN:VEVENT\r\nUID:${x.id}@demo-car\r\nDTSTAMP:${fmt(new Date())}\r\nDTSTART:${y}${m}${d}T${hh}${mm}00\r\nDTEND:${fmt(end)}\r\nSUMMARY:${BK_TIPOS[x.tipo][1]} · ${c.nombre} (${BRAND.nombre})\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n`,'text/calendar');};
 ACT['go-bo']=a=>{closeModal();Ficha.close();setMode('bo',a.dataset.v);};
 ACT['call']=()=>openModal(`<span class="kicker">Llámanos</span><h2 style="font-size:30px">Te atendemos ahora</h2><p class="mut">De lunes a viernes de 9:30 a 20:30 y los sábados por la mañana. Fuera de horario, Lía te responde al momento.</p>
   <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:18px"><a class="btn btn-acc" href="tel:+34900000000">📞 900 000 000</a><button class="btn btn-glass" data-act="chat">💬 Escribir a Lía</button></div><p class="mut" style="font-size:12.5px;margin-top:14px">Número de ejemplo.</p>`);
@@ -696,7 +696,7 @@ $('#credits').innerHTML='Créditos: fotos de BMW X5, BMW 330e, Mercedes-AMG C 43
 /* ---------- bienvenida ---------- */
 function welcome(){
   if(localStorage.getItem('democar-hola'))return;
-  openModal(`<span class="kicker">Demo interactiva</span><h2 style="font-size:38px">Bienvenido a DEMO-CAR</h2><p class="mut" style="font-size:16px;margin:12px 0 22px">Aquí ves a la vez lo que ve el cliente y lo que pasa en la trastienda.</p>
+  openModal(`<span class="kicker">Demo interactiva</span><h2 style="font-size:38px">Bienvenido a ${BRAND.nombre}</h2><p class="mut" style="font-size:16px;margin:12px 0 22px">Aquí ves a la vez lo que ve el cliente y lo que pasa en la trastienda.</p>
    <div class="skill"><i>1</i><div><b>Navega como un cliente</b><small>Enciende el coche, escucha el motor, píntalo, calcula la cuota o reserva una prueba.</small></div></div>
    <div class="skill"><i>2</i><div><b>Cambia a «Trastienda» con el botón de abajo</b><small>Verás cómo le llega al equipo: agenda, tareas, chat, avisos y la IA trabajando.</small></div></div>
    <div class="skill"><i>3</i><div><b>Todo funciona</b><small>Arrastra clientes, crea campañas, genera publicaciones con IA, responde reseñas…</small></div></div>
