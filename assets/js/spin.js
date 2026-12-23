@@ -16,16 +16,18 @@ const CarSpin=(()=>{
       const D=window.DC_MACAN,W=D.w,H=D.h;const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d',{willReadFrequently:true});
       const out={};
       for(const v of D.views){
-        const [im,mk]=await Promise.all([img(v.img),img(v.mask)]);
+        const [im,mk,ge]=await Promise.all([img(v.img),img(v.mask),v.geo?img(v.geo):null]);
         g.clearRect(0,0,W,H);g.drawImage(im,0,0);const base=g.getImageData(0,0,W,H);
         g.clearRect(0,0,W,H);g.drawImage(mk,0,0);const m=g.getImageData(0,0,W,H).data;
+        let gd=null;if(ge){g.clearRect(0,0,W,H);g.imageSmoothingQuality='high';g.drawImage(ge,0,0,W,H);gd=g.getImageData(0,0,W,H).data;}
         let n=0;for(let i=0;i<W*H;i++)if(m[i*4]>6||m[i*4+1]>6)n++;
         const idx=new Int32Array(n),pm=new Uint8Array(n),rm=new Uint8Array(n);let k=0;
         let x0=W,x1=0;const bd=base.data;
         for(let i=0;i<W*H;i++){if(m[i*4]>6||m[i*4+1]>6){idx[k]=i;pm[k]=m[i*4];rm[k]=m[i*4+1];k++;}if(bd[i*4+3]>60){const x=i%W;if(x<x0)x0=x;if(x>x1)x1=x;}}
         /* percentiles de luz de la carrocería: cada foto se normaliza igual */
         const Ls=[];for(let q=0;q<n;q+=5){if(pm[q]>200){const j=idx[q]*4;Ls.push(.299*bd[j]+.587*bd[j+1]+.114*bd[j+2]);}}Ls.sort((a,b)=>a-b);const pc=f=>Ls[Math.min(Ls.length-1,Math.floor(Ls.length*f))]||v.L0;
-        out[v.id]={id:v.id,W,H,base:base.data,idx,pm,rm,L0:v.L0,P:[pc(.08),pc(.5),pc(.96)],map:v.map,im,x0,x1,cache:new Map()};
+        let gS=null,gN=null,gF=null;if(gd){gS=new Uint8Array(n);gN=new Uint8Array(n);gF=new Uint8Array(n);for(let q=0;q<n;q++){const j=idx[q]*4;gS[q]=gd[j];gN[q]=gd[j+1];gF[q]=gd[j+2];}}
+        out[v.id]={id:v.id,W,H,base:base.data,idx,pm,rm,gS,gN,gF,L0:v.L0,P:[pc(.08),pc(.5),pc(.96)],map:v.map,im,x0,x1,cache:new Map()};
       }
       return out;
     }));
@@ -33,24 +35,51 @@ const CarSpin=(()=>{
   /* acabados de pintura: brillo (sólido), metalizado, perlado, satinado, mate y camaleón (vinilo) */
   const FINISHES=[['metal','Metalizado','Brillo con grano metálico'],['solido','Sólido','Liso y brillante'],['perla','Perlado','Cambia de tono con la luz'],['satin','Satinado','Semimate, brillo suave'],['mate','Mate','Sin reflejos'],['cama','Camaleón','Vinilo que cambia de color']];
   const FIN_ADJ={metal:'metalizado',solido:'sólido',perla:'perlado',satin:'satinado',mate:'mate',cama:'camaleón'};
-  /* desenfoque normalizado dentro de la carrocería (para separar la forma de los reflejos) */
+  /* desenfoque de caja (dos pasadas ≈ gaussiana) */
   function boxBlur(a,W,H,r){const t=new Float32Array(a.length);
     for(let y=0;y<H;y++){let s=0;const o=y*W;for(let x=-r;x<=r;x++)s+=a[o+Math.min(W-1,Math.max(0,x))];for(let x=0;x<W;x++){t[o+x]=s;s+=a[o+Math.min(W-1,x+r+1)]-a[o+Math.max(0,x-r)];}}
     for(let x=0;x<W;x++){let s=0;for(let y=-r;y<=r;y++)s+=t[Math.min(H-1,Math.max(0,y))*W+x];for(let y=0;y<H;y++){a[y*W+x]=s;s+=t[Math.min(H-1,y+r+1)*W+x]-t[Math.max(0,y-r)*W+x];}}}
-  function prep(v){if(v.Ls)return;
-    const W=v.W,H=v.H,n=v.idx.length,bd=v.base,A=new Float32Array(W*H),M=new Float32Array(W*H),Ls=new Float32Array(n);
-    for(let k=0;k<n;k++){if(v.pm[k]<40)continue;const i=v.idx[k],j=i*4;const L=.299*bd[j]+.587*bd[j+1]+.114*bd[j+2];Ls[k]=L;A[i]=L;M[i]=1;}
-    const A2=A.slice(),M2=M.slice();
-    for(let p=0;p<2;p++){boxBlur(A,W,H,11);boxBlur(M,W,H,11);boxBlur(A2,W,H,30);boxBlur(M2,W,H,30);}
-    const Lb=new Float32Array(n),Lw=new Float32Array(n),tmp=[];
-    for(let k=0;k<n;k++){const i=v.idx[k],j=i*4;if(!Ls[k])Ls[k]=.299*bd[j]+.587*bd[j+1]+.114*bd[j+2];Lb[k]=M[i]>1e-3?A[i]/M[i]:Ls[k];Lw[k]=M2[i]>1e-3?A2[i]/M2[i]:Lb[k];if(v.pm[k]>200&&!(k%4))tmp.push(Lb[k]);}
-    tmp.sort((a,b)=>a-b);v.B2=tmp[Math.floor(tmp.length*.5)]||v.L0;v.B9=tmp[Math.floor(tmp.length*.97)]||255;v.Ls=Ls;v.Lb=Lb;v.Lw=Lw;}
+  /* luz lineal ⇄ sRGB */
+  const S2L=new Float32Array(256);for(let i=0;i<256;i++){const x=i/255;S2L[i]=x<=.04045?x/12.92:Math.pow((x+.055)/1.055,2.4);}
+  const L2S=new Uint8ClampedArray(4097);for(let i=0;i<=4096;i++){const x=i/4096;L2S[i]=Math.round(255*(x<=.0031308?x*12.92:1.055*Math.pow(x,1/2.4)-.055));}
+  const toS=x=>L2S[x<=0?0:x>=1?4096:(x*4096)|0];
   const hsh=i=>{i^=i>>>16;i=Math.imul(i,0x7feb352d);i^=i>>>15;i=Math.imul(i,0x846ca68b);i^=i>>>16;return (i>>>0)/4294967296;};
-  const sstep=(a,b,x)=>{let t=(x-a)/(b-a);t=t<0?0:t>1?1:t;return t*t*(3-2*t);};
   function rotHue(C,deg){const a=deg*Math.PI/180,c=Math.cos(a),s=Math.sin(a),k=1/3,q=Math.sqrt(k);
     const m=[c+(1-c)*k,k*(1-c)-q*s,k*(1-c)+q*s,k*(1-c)+q*s,c+k*(1-c),k*(1-c)-q*s,k*(1-c)-q*s,k*(1-c)+q*s,c+k*(1-c)];
     return [m[0]*C[0]+m[1]*C[1]+m[2]*C[2],m[3]*C[0]+m[4]*C[1]+m[5]*C[2],m[6]*C[0]+m[7]*C[1]+m[8]*C[2]].map(x=>x<0?0:x>255?255:x);}
-  /* repinta una vista: color y acabado de la carrocería y color de llantas, con las sombras, juntas y reflejos reales de la foto */
+  /* Separa cada foto en: luz difusa del estudio (forma 3D) + reflejos reales de la sala + juntas.
+     Así el color nuevo se ilumina como la carrocería de verdad y cada acabado deja ver los reflejos con su rugosidad. */
+  function prep(v){if(v.Y)return;
+    const W=v.W,H=v.H,n=v.idx.length,bd=v.base,idx=v.idx;
+    const Y=new Float32Array(n),S=new Float32Array(n),N=new Float32Array(n),Fe=new Float32Array(n),wt=new Float32Array(n);
+    for(let k=0;k<n;k++){const j=idx[k]*4;Y[k]=.2126*S2L[bd[j]]+.7152*S2L[bd[j+1]]+.0722*S2L[bd[j+2]];
+      S[k]=v.gS?Math.max(.02,v.gS[k]/255*1.25):.8;N[k]=v.gN?v.gN[k]/255:.8;Fe[k]=v.gF?v.gF[k]/255:.05;wt[k]=v.pm[k]>40?v.pm[k]/255:0;}
+    /* difuso del gris original: percentil bajo de Y/S en la carrocería */
+    const rr=[];for(let k=0;k<n;k+=3)if(v.pm[k]>200)rr.push(Y[k]/S[k]);rr.sort((a,b)=>a-b);const a=rr[Math.floor(rr.length*.12)]||.04;
+    /* se trabaja solo en el recuadro del coche (más rápido en el móvil) */
+    let bx0=W,bx1=0,by0=H,by1=0;for(let k=0;k<n;k++){const i=idx[k],x=i%W,y=(i/W)|0;if(x<bx0)bx0=x;if(x>bx1)bx1=x;if(y<by0)by0=y;if(y>by1)by1=y;}
+    const pad=44;bx0=Math.max(0,bx0-pad);by0=Math.max(0,by0-pad);bx1=Math.min(W-1,bx1+pad);by1=Math.min(H-1,by1+pad);
+    const bw=bx1-bx0+1,bh=by1-by0+1,sub=new Int32Array(n);for(let k=0;k<n;k++){const i=idx[k];sub[k]=((i/W|0)-by0)*bw+(i%W-bx0);}
+    const A=new Float32Array(bw*bh),MC=new Map();
+    function blurm(val,r,passes){const mk=r+'-'+passes;let M=MC.get(mk);
+      if(!M){M=new Float32Array(bw*bh);for(let k=0;k<n;k++)M[sub[k]]=wt[k];for(let p=0;p<passes;p++)boxBlur(M,bw,bh,r);MC.set(mk,M);}
+      A.fill(0);for(let k=0;k<n;k++)A[sub[k]]=val[k]*wt[k];for(let p=0;p<passes;p++)boxBlur(A,bw,bh,r);
+      const o=new Float32Array(n);for(let k=0;k<n;k++){const q=sub[k];o[k]=M[q]>1e-4?A[q]/M[q]:val[k];}return o;}
+    const Rp=new Float32Array(n),oc=new Float32Array(n);
+    for(let k=0;k<n;k++){const r=bd[idx[k]*4+3]<245?0:Y[k]-a*S[k];Rp[k]=r>0?r:0;oc[k]=r<0?Math.max(0,1+r/(a*S[k])):1;}   /* en el borde recortado no hay reflejo (era el fondo blanco) */
+    const ob=blurm(oc,11,2),o2=blurm(oc,2,2);
+    const occG=new Float32Array(n),occT=new Float32Array(n);
+    for(let k=0;k<n;k++){const f=Math.min(1,oc[k]/Math.max(ob[k],1e-3));occG[k]=f;
+      let t=Math.min(1,oc[k]/Math.max(o2[k],1e-3));t=1-Math.min(1,Math.max(0,(1-t-.3)/.7));occT[k]=t*(.9+.1*ob[k]);occG[k]=t*(.72+.28*ob[k]);}
+    v.occM=blurm(occT,1,1);v.occG=occG;v.Rp=Rp;
+    v.Rp16=blurm(Rp,19,2);v.Rp4=blurm(Rp,15,2);v.Rp5=blurm(Rp,5,2);v.Fe2=blurm(Fe,2,2);
+    v.Y=Y;v.S=S;v.N=N;v.Fe=Fe;v.a=a;v.E=Math.pow(a/.055,.45)*Math.pow(1.12,.55);
+  }
+  /* al elegir el primer color, prepara las demás vistas en ratos libres para que el giro no dé tirones */
+  let warmed=false;function warm(){if(warmed||!P)return;warmed=true;
+    const idle=window.requestIdleCallback||(f=>setTimeout(f,120));
+    P.then(V=>{const q=ORDER.map(id=>V[id]).filter(v=>!v.Y);const next=()=>{const v=q.shift();if(!v)return;idle(()=>{prep(v);next();});};next();});}
+  /* acabado → cómo se ven la luz y los reflejos */
   function paint(v,col,rim,fin){
     fin=fin||'metal';if(!col&&fin!=='metal')col='#4a4d52';
     const key=(col||'-')+(rim||'-')+fin;if(v.cache.has(key))return v.cache.get(key);
@@ -58,32 +87,33 @@ const CarSpin=(()=>{
     if(!col&&!rim){g.drawImage(v.im,0,0);}
     else{
       const d=new Uint8ClampedArray(v.base);const C=col&&rgb(col),R=rim&&rgb(rim);
-      if(C)prep(v);
-      const lt=C?(.299*C[0]+.587*C[1]+.114*C[2])/255:0;
-      /* cuánto se ven los reflejos de la sala y las juntas en cada acabado */
-      const F={solido:{rf:1,hi:.75,sh:1,gm:1},metal:{rf:.95,hi:.85,sh:1.18,gm:1.08,fl:1},perla:{rf:.9,hi:.8,sh:1.05,gm:1,pe:1},satin:{rf:.3,hi:.22,sh:.9,gm:1,sat:1,wd:.5,dk:.75},mate:{rf:0,hi:0,sh:1,gm:1,mt:1,wd:.8,dk:.5},cama:{rf:.95,hi:.8,sh:1.1,gm:1,ca:1}}[fin];
-      const Cp=C&&(lt>.7?[255,236,222]:rotHue(C,16)),Cc=C&&(lt>.7?[214,226,246]:rotHue(C,-12));  /* tonos del perlado */
-      const tint=C&&C.map(x=>x+(255-x)*.45);                             /* brillo metálico teñido */
+      if(C){prep(v);warm();}
+      const lin=x=>S2L[Math.max(0,Math.min(255,Math.round(x)))];
+      const rho=C&&C.map(lin),E=C?v.E:1,mx=C?Math.max(rho[0],rho[1],rho[2],1e-3):1,tint=C&&rho.map(x=>x/mx);
+      /* perlado: cara cálida, laterales hacia el tono vecino; camaleón: el tono gira con el ángulo */
+      const rFace=C&&rotHue(C,7).map(lin),rFlop=C&&rotHue(C,-15).map(lin);
+      const o=[0,0,0];
       for(let k=0;k<v.idx.length;k++){
         const i=v.idx[k]*4;
-        if(C&&v.pm[k]){const a=v.pm[k]/255;const L=v.Ls[k],Lb=v.Lb[k];
-          let sh=(F.wd?Lb*(1-F.wd)+v.Lw[k]*F.wd:Lb)/v.B2;sh=1+(sh-1)*F.sh*(lt>.55?.62:1);if(lt>.55)sh*=.93;sh=sh<.12?.12:sh>1.7?1.7:sh;if(F.gm!==1)sh=Math.pow(sh,F.gm);
-          const dt=L-Lb;const dk=dt<0?Math.max(-.92,dt/(Lb+18)):0;           /* juntas y sombras finas: siempre */
-          const rf=dt>0?Math.min(1,dt/(255-Lb+1))*F.rf:0;                     /* reflejos nítidos de la sala */
-          const hi=sstep(v.B9*.92,255,L)*F.hi;                                 /* brillos grandes */
-          let cr=C;
-          if(F.pe){const w=sstep(.85,1.35,sh);cr=[0,1,2].map(j=>C[j]*(1-w*.42)+Cp[j]*w*.42);const w2=sstep(.95,.55,sh);cr=cr.map((x,j)=>x*(1-w2*.3)+Cc[j]*w2*.3);}
-          if(F.ca){const xx=(v.idx[k]%v.W)/v.W;cr=rotHue(C,(xx-.5)*85+(sh-1)*80);}
-          const fl=F.fl?hsh(v.idx[k])-.5:0;
-          for(let j=0;j<3;j++){
-            let b=cr[j]*sh*(1+dk*(F.dk||.95));
-            if(F.fl)b*=(1+fl*.1*sstep(.4,1.1,sh))*(1-.16*lt);
-            if(F.mt){b=b*.9+(lt*255-b)*.06;b=Math.max(b,(30+cr[j]*.05)*Math.min(1.25,sh)*(1+dk*.5));b+=(232-b)*sstep(1.05,1.6,sh)*.1;}
-            const top=F.fl?tint[j]:255;
-            let nv=b+(top-b)*Math.min(1,rf*.85+hi);
-            if(F.sat)nv+=(255-nv)*sstep(1.1,1.6,sh)*.12;
-            if(F.fl&&fl>.493&&sh>.85)nv+=(255-nv)*.5*(fl-.493)/.007;   /* chispas del metalizado */
-            d[i+j]=d[i+j]*(1-a)+nv*a;}}
+        if(C&&v.pm[k]){const al=v.pm[k]/255;const S=v.S[k]*E,nv=v.N[k];let r0=rho[0],r1=rho[1],r2=rho[2];
+          if(fin==='mate'){const oc=Math.pow(v.occM[k],.75),sh=v.Rp16[k]*.2+v.Fe2[k]*E*.26;
+            o[0]=r0*S*oc+sh;o[1]=r1*S*oc+sh;o[2]=r2*S*oc+sh;}
+          else if(fin==='satin'){const oc=Math.pow(v.occM[k],.9),sh=v.Rp4[k]*.27+v.Rp[k]*.04+v.Fe2[k]*E*.2;
+            o[0]=r0*S*oc+sh;o[1]=r1*S*oc+sh;o[2]=r2*S*oc+sh;}
+          else if(fin==='solido'){const oc=v.occG[k],sp=v.Rp[k]*.78;
+            o[0]=r0*S*oc+sp;o[1]=r1*S*oc+sp;o[2]=r2*S*oc+sp;}
+          else if(fin==='perla'){const w=Math.min(1,Math.max(0,(1-nv)*1.6)),oc=v.occG[k],sp=v.Rp[k]*.82;
+            for(let j=0;j<3;j++){const rr=rFace[j]*(1-w)+rFlop[j]*w;o[j]=rr*S*oc*(.85+.3*nv)+sp*(.88+.12*(1-tint[j]*.5))+v.Rp5[k]*.18;}}
+          else{/* metalizado y camaleón: cara brillante, lateral oscuro, reflejos teñidos y grano */
+            let t0=tint[0],t1=tint[1],t2=tint[2];
+            if(fin==='cama'){const xx=(v.idx[k]%v.W)/v.W;const cc=rotHue(C,Math.pow(1-nv,1.3)*78+(xx-.5)*18).map(lin);r0=cc[0];r1=cc[1];r2=cc[2];const m2=Math.max(r0,r1,r2,1e-3);t0=r0/m2;t1=r1/m2;t2=r2/m2;}
+            const fl=.32+.95*nv*nv,oc=v.occG[k],sp=v.Rp[k]*.92,s5=v.Rp5[k]*.22;
+            const h=hsh(v.idx[k]),gr=1+(h-.5)*.1*nv;                       /* grano metálico */
+            o[0]=r0*S*fl*oc*gr+sp*(.5+.5*t0)+s5*t0;o[1]=r1*S*fl*oc*gr+sp*(.5+.5*t1)+s5*t1;o[2]=r2*S*fl*oc*gr+sp*(.5+.5*t2)+s5*t2;
+          }
+          /* si un canal se pasa de 1, el exceso va a blanco (como un brillo real) */
+          const top=Math.max(o[0],o[1],o[2]);if(top>1){const w=Math.min(1,(top-1)*.6);for(let j=0;j<3;j++)o[j]=o[j]/top*(1-w)+w;}
+          d[i]=d[i]*(1-al)+toS(o[0])*al;d[i+1]=d[i+1]*(1-al)+toS(o[1])*al;d[i+2]=d[i+2]*(1-al)+toS(o[2])*al;}
         if(R&&v.rm[k]){const a=v.rm[k]/255;const j0=i;const L=.299*d[j0]+.587*d[j0+1]+.114*d[j0+2];const t=Math.min(1.6,L/190);
           for(let j=0;j<3;j++){const nv=R[j]*t+(t>1?(255-R[j])*(t-1)*.5:0);d[i+j]=d[i+j]*(1-a)+nv*a;}}
       }
