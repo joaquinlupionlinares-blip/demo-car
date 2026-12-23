@@ -2,23 +2,22 @@
 'use strict';
 const Roles=(()=>{
   const R={
-    jefe:{who:'Marta',t:'Jefa',ico:'👑',nav:null,desc:'Lo ve todo'},
-    comercial:{who:'Javier',t:'Comercial',ico:'🤝',nav:['inicio','leads','agenda','tasaciones','stock','equipo'],desc:'Clientes y citas'},
-    taller:{who:'Sergio',t:'Taller',ico:'🔧',nav:['inicio','agenda','stock','equipo'],desc:'Coches a preparar'},
-    marketing:{who:'Ana',t:'Marketing',ico:'📣',nav:['inicio','redes','campanas','resenas','ia','equipo'],desc:'Redes y reseñas'}};
-  let role=localStorage.getItem('democar-rol');if(!R[role])role='jefe';
+    jefe:{t:'Jefa',ico:'👑',desc:'Lo ve todo'},
+    comercial:{t:'Comercial',ico:'🤝',desc:'Clientes, citas y papeles'},
+    taller:{t:'Taller',ico:'🔧',desc:'Coches a preparar'},
+    marketing:{t:'Marketing',ico:'📣',desc:'Redes y reseñas'}};
+  let who=Perm.who,role=Perm.perfil(who);
   const panel=BO.views.inicio;            /* el panel completo de la jefa */
-  /* selector de perfil */
-  $('.bo-brand').insertAdjacentHTML('afterend',`<div class="bo-roles" id="boRoles"><small>¿Quién eres?</small><div>${Object.entries(R).map(([k,r])=>`<button data-rol="${k}" title="${r.t} · ${r.desc}">${av(r.who)}<span>${r.t}</span></button>`).join('')}</div></div>`);
-  $('#boRoles').onclick=e=>{const b=e.target.closest('[data-rol]');if(!b)return;set(b.dataset.rol,true);};
-  function set(k,user){
-    role=k;localStorage.setItem('democar-rol',k);const r=R[k];
-    $$('#boRoles [data-rol]').forEach(b=>b.classList.toggle('on',b.dataset.rol===k));
-    $$('#boNav button[data-v]').forEach(b=>{b.hidden=!!r.nav&&!r.nav.includes(b.dataset.v);});
-    const sep=$('#boNav .bo-nav-sep');if(sep)sep.hidden=!!r.nav&&!['redes','campanas','ia','resenas','tasaciones'].some(v=>r.nav.includes(v));
-    const ini=$('#boNav [data-v="inicio"]');ini.innerHTML=`<i>◎</i>${k==='jefe'?'Inicio':'Mi día'}`;
-    $('.bo-me').innerHTML=`${av(r.who)}<div><b>${esc(STAFF[r.who].n)}</b><small>${esc(STAFF[r.who].rol)}</small></div>`;
-    if(user){boGo('inicio');toast(`${r.ico} Ahora ves la trastienda como ${r.t.toLowerCase()}: ${r.desc.toLowerCase()}.`);}
+  /* selector de persona: cada una entra con sus permisos */
+  $('.bo-brand').insertAdjacentHTML('afterend',`<div class="bo-roles" id="boRoles"><small>¿Quién eres?</small><div>${Object.keys(STAFF).map(n=>`<button data-who="${esc(n)}" title="${esc(STAFF[n].n)} · ${esc(STAFF[n].rol)}">${av(n)}<span>${esc(n)}</span></button>`).join('')}</div></div>`);
+  $('#boRoles').onclick=e=>{const b=e.target.closest('[data-who]');if(!b)return;set(b.dataset.who,true);};
+  function set(n,user){
+    if(!STAFF[n])n='Marta';who=n;role=Perm.perfil(n);const r=R[role];
+    $$('#boRoles [data-who]').forEach(b=>b.classList.toggle('on',b.dataset.who===n));
+    const ini=$('#boNav [data-v="inicio"]');ini.innerHTML=`<i>◎</i>${role==='jefe'?'Inicio':'Mi día'}`;
+    $('.bo-me').innerHTML=`${av(n)}<div><b>${esc(STAFF[n].n)}</b><small>${esc(STAFF[n].rol)}</small></div>`;
+    Perm.setWho(n);
+    if(user){boGo('inicio');toast(`${r.ico} Ahora eres ${esc(STAFF[n].n)} (${r.t.toLowerCase()}): solo ves lo que tiene permitido.`);}
   }
   const hola=()=>{const h=new Date().getHours();return h<14?'Buenos días':h<21?'Buenas tardes':'Buenas noches';};
   const today=()=>dk(new Date());
@@ -77,8 +76,8 @@ const Roles=(()=>{
   BO.views.inicio={
     html(){
       if(role==='jefe')return panel.html();
-      const r=R[role];const body={comercial,taller,marketing}[role](r.who);
-      return `<div class="bo-h"><div><h1>${hola()}, ${r.who}</h1><p>${fmtDia(today()).replace(/^\w/,c=>c.toUpperCase())} · esto es lo tuyo para hoy, nada más</p></div>
+      const body={comercial,taller,marketing}[role](who);
+      return `<div class="bo-h"><div><h1>${hola()}, ${esc(who)}</h1><p>${fmtDia(today()).replace(/^\w/,c=>c.toUpperCase())} · esto es lo tuyo para hoy, nada más</p></div>
         <div class="acts"><button class="btn btn-ghost btn-sm" data-act="simulate">▶ Simular actividad</button></div></div>${body}`;
     },
     after(el){if(role==='jefe')return panel.after(el);},
@@ -87,15 +86,15 @@ const Roles=(()=>{
   /* acciones de «Mi día» */
   document.addEventListener('click',e=>{
     const b=e.target.closest('[data-md]');if(!b||!document.body.classList.contains('mode-bo'))return;const id=+b.dataset.id,a=b.dataset.md;
-    if(a==='call'||a==='wa'){const l=DB.leads.find(x=>x.id===id);if(!l)return;l.col='contactado';l.asig=l.asig||R[role].who;l.resp=Math.max(1,Math.round((Date.now()-l.at)/60000));
-      DB.feed.unshift({ico:a==='call'?'📞':'💬',t:`${R[role].who} ha contactado con ${l.nom} (${a==='call'?'llamada':'WhatsApp'})`,at:Date.now(),nuevo:true});save();
-      toast(a==='call'?`📞 Llamando a ${l.nom}… Queda como contactado.`:`💬 WhatsApp abierto con ${l.nom}. Queda como contactado.`);boGo('inicio');}
+    if(a==='call'||a==='wa'){const l=DB.leads.find(x=>x.id===id);if(!l)return;l.col='contactado';l.asig=l.asig||who;l.resp=Math.max(1,Math.round((Date.now()-l.at)/60000));
+      DB.feed.unshift({ico:a==='call'?'📞':'💬',t:`${who} ha contactado con ${l.nom} (${a==='call'?'llamada':'WhatsApp'})`,at:Date.now(),nuevo:true});save();
+      toast(a==='call'?`📞 Llamando a ${esc(l.nom)}… Queda como contactado.`:`💬 WhatsApp abierto con ${esc(l.nom)}. Queda como contactado.`);boGo('inicio');}
     else if(a==='cita'){openCita(id);}
     else if(a==='chk'){const c=DB.citas.find(x=>x.id===id);const i=+b.dataset.i;c.chk[i]=c.chk[i]?0:1;
       if(c.chk.slice(0,3).every(Boolean)){DB.feed.unshift({ico:'✅',t:`${carTxt(c.car)} listo para la cita de ${c.nom} (${c.h})`,at:Date.now(),nuevo:true});toast('✅ Coche listo. El comercial recibe el aviso.');}save();boGo('inicio');}
     else if(a==='pub'){const p=DB.posts.find(x=>x.id===id);DB.posts=DB.posts.filter(x=>x.id!==id);DB.feed.unshift({ico:'📣',t:`Publicado: «${p.txt}»`,at:Date.now(),nuevo:true});save();toast('📣 Publicado en '+p.net.length+' redes');boGo('inicio');}
   });
   document.addEventListener('change',e=>{const i=e.target.closest('[data-mtk]');if(!i)return;const t=DB.tareas.find(x=>x.id==i.dataset.mtk);t.done=i.checked;save();i.closest('.task').classList.toggle('done',t.done);if(t.done)toast('✅ Tarea hecha');});
-  set(role,false);
-  return {set,get role(){return role;}};
+  set(who,false);
+  return {set,get role(){return role;},get who(){return who;}};
 })();

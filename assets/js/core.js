@@ -189,9 +189,14 @@ function seed(){
   };
   save();return d;
 }
-function save(){try{localStorage.setItem(DB_KEY,JSON.stringify(DB));}catch(e){}}
+function save(){try{localStorage.setItem(DB_KEY,JSON.stringify(DB));save.err=0;}catch(e){if(!save.err){save.err=1;console.error(e);try{toast('⚠ No se ha podido guardar: el navegador no tiene más espacio para la demo.',5000);}catch(_){}}}}
 function load(){try{const s=localStorage.getItem(DB_KEY);if(s){const d=JSON.parse(s);if(d&&d.v===1&&Date.now()-d.created<3*864e5){DB=d;return;}}}catch(e){}seed();}
 load();
+/* otra pestaña ha guardado: esta toma sus datos para no pisar facturas ni números con datos viejos */
+window.addEventListener('storage',e=>{if(e.key!==DB_KEY||!e.newValue)return;let d;try{d=JSON.parse(e.newValue);}catch(_){return;}if(!d||d.v!==1)return;
+  const abierto=$('#drawer')?.hidden===false||$('#modalBg')?.hidden===false;DB=d;
+  if(abierto){try{closeModal();closeDrawer();}catch(_){}try{toast('Otra pestaña ha cambiado los datos: esta ventana se ha puesto al día. Repite lo que estabas haciendo.',5200);}catch(_){}}
+  try{Bus.emit('db:sync',{});Bus.emit('bo:changed',{});}catch(_){}});
 const nid=()=>++DB.seq;
 /* precios cambiados desde la trastienda */
 DB.precios=DB.precios||{};

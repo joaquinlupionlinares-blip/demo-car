@@ -108,7 +108,7 @@ BO.views.inicio={
 };
 function feedHtml(){return DB.feed.slice(0,14).map(f=>`<div class="fi ${f.nuevo?'new':''}"><div class="ico">${f.ico}</div><div>${esc(f.t)}<small>${hace(f.at)}</small></div></div>`).join('');}
 ACT['auto-assign']=()=>{let i=0;DB.leads.filter(l=>l.col==='nuevo'&&!l.asig).forEach(l=>{l.asig=COMERCIALES[i++%3];});DB.chat.sala.push({a:'Lía',t:Date.now(),m:'He repartido los clientes sin responder entre Javier, Lucía y Dani según su carga. Tenéis el aviso en el móvil.',bot:true});DB.chatUnread=(DB.chatUnread||0)+1;save();toast('✅ Asignados. Cada comercial ha recibido el aviso en el móvil.');boGo(BO.view);};
-ACT['reset-demo']=()=>{if(!confirm('¿Reiniciar la demo? Se borran las citas y clientes que hayas creado.'))return;localStorage.removeItem(DB_KEY);localStorage.removeItem('democar-favs');location.hash='';location.reload();};
+ACT['reset-demo']=async()=>{if(!confirm('¿Reiniciar la demo? Se borran las citas, clientes, documentos y fichajes que hayas creado.'))return;['democar-favs','democar-rol','democar-yo'].forEach(k=>localStorage.removeItem(k));localStorage.removeItem(DB_KEY);try{await window.Adm?.files.clear();}catch(e){}location.hash='';location.reload();};
 
 /* =====================================================================
    CLIENTES (CRM en kanban)
@@ -135,7 +135,7 @@ BO.views.leads={
 };
 function leadCard(l){return `<div class="lead ${l.nuevo?'new':''}" draggable="true" data-id="${l.id}"><div class="lead-t"><b>${esc(l.nom)}</b>${l.asig?av(l.asig,'av-s'):'<span class="timer t-amb">Sin asignar</span>'}</div>
   <div class="car-l">${esc(carTxt(l.car,l.carTxt))}</div><div class="lead-f">${srcTag(l.src)}${timerTag(l)}<span class="score" title="Interés">${flames(l.score)}</span></div></div>`;}
-function moveLead(id,col){
+function moveLead(id,col,opt={}){
   const l=DB.leads.find(x=>x.id===id);if(!l||l.col===col)return;const was=l.col;l.col=col;
   if(was==='nuevo'&&l.resp==null)l.resp=Math.max(1,Math.round((Date.now()-l.at)/60000));
   (l.hist=l.hist||[]).push([Date.now(),`Movido a «${COLS.find(c=>c[0]===col)[1]}»`]);
@@ -143,9 +143,9 @@ function moveLead(id,col){
     DB.feed.unshift({ico:'€',t:`¡Vendido! ${c?c.nombre:'Coche'} a ${l.nom}`,at:Date.now(),nuevo:true});
     DB.tareas.unshift({id:nid(),t:`Preparar entrega: ${c?c.nombre:''} para ${l.nom}`,a:'Sergio',due:'esta semana',done:false,nuevo:true});
     DB.chat.sala.push({a:'Lía',t:Date.now(),m:`🎉 ¡Venta cerrada por ${l.asig||'el equipo'}! ${l.nom} se lleva el ${c?c.nombre:'coche'}. Sergio, tienes la tarea de preparar la entrega. Pediré la reseña 7 días después.`,bot:true});DB.chatUnread=(DB.chatUnread||0)+1;
-    toast('🎉 ¡Venta! Se avisa al taller para la entrega y se pedirá reseña en 7 días.',4000);}
-  else toast(`Movido a «${COLS.find(c=>c[0]===col)[1]}»`);
-  save();boGo('leads');
+    if(!opt.silent)toast('🎉 ¡Venta! Se avisa al taller para la entrega y se pedirá reseña en 7 días.',4000);}
+  else if(!opt.silent)toast(`Movido a «${COLS.find(c=>c[0]===col)[1]}»`);
+  save();if(!opt.silent)boGo('leads');
 }
 function aiReply(l){
   const c=carById(l.car);const f=l.nom.split(' ')[0];const me=l.asig||'Javier';const m=(l.msg||'').toLowerCase();
@@ -264,7 +264,7 @@ BO.views.equipo={
         <form class="tchat-in" id="tcForm"><input name="m" placeholder="Escribe al equipo… (prueba: «Lía, ¿qué citas hay hoy?»)" autocomplete="off"><button class="btn btn-acc btn-sm">Enviar</button></form></div>
     </div>
     <div class="card" style="margin-top:18px"><h3>Turnos de la semana</h3><div class="tbl-wrap"><table class="shifts"><tr><th></th>${['L','M','X','J','V','S'].map(d=>`<th>${d}</th>`).join('')}</tr>
-      ${Object.keys(STAFF).map((n,i)=>`<tr><td>${esc(STAFF[n].n)}</td>${[...Array(6)].map((_,d)=>{const v=(i+d)%4;const s=d===5?(i%2?'m':'l'):v===0?'l':v%2?'m':'t';return `<td><span class="sh sh-${s}">${{m:'Mañana',t:'Tarde',l:'Libre'}[s]}</span></td>`;}).join('')}</tr>`).join('')}</table></div></div>`;
+      ${Object.keys(STAFF).map((n,i)=>`<tr><td>${esc(STAFF[n].n)}</td>${[...Array(6)].map((_,d)=>{const s=turnoDe(n,d);return `<td><span class="sh sh-${s}">${{m:'Mañana',t:'Tarde',l:'Libre'}[s]}</span></td>`;}).join('')}</tr>`).join('')}</table></div></div>`;
   },
   after(el){
     setTimeout(()=>$$('.meter i',el).forEach(m=>m.style.width=m.dataset.w+'%'),100);
@@ -277,6 +277,8 @@ BO.views.equipo={
   },
   live(el){const c=$('#tchat',el);if(c){c.innerHTML=chatHtml();scrollChat();}const t=$('#tasks',el);if(t)t.innerHTML=tasksHtml();DB.chatUnread=0;save();badges();}
 };
+/* turno de cada persona: d = 0 lunes … 5 sábado → 'm' mañana, 't' tarde, 'l' libre */
+function turnoDe(n,d){const i=Object.keys(STAFF).indexOf(n);if(i<0||d<0||d>5)return 'l';const v=(i+d)%4;return d===5?(i%2?'m':'l'):v===0?'l':v%2?'m':'t';}
 function tasksHtml(){return DB.tareas.slice(0,12).map(t=>`<label class="task ${t.done?'done':''} ${t.nuevo?'fi new':''}"><input type="checkbox" data-tk="${t.id}" ${t.done?'checked':''}><span>${esc(t.t)}<br><span class="due ${t.late&&!t.done?'late':''}">${esc(t.due)}</span></span>${av(t.a)}</label>`).join('');}
 function chatHtml(){return DB.chat[BO.chan].map(m=>`<div class="tmsg ${m.bot?'bot':''}">${m.bot?'<div class="chat-av" style="width:32px;height:32px;font-size:13px">L</div>':av(m.a)}<div><b>${esc(m.bot?'Lía (IA)':STAFF[m.a]?.n||m.a)}</b><time>${hhmm(m.t)}</time><p>${esc(m.m)}</p></div></div>`).join('');}
 function scrollChat(){const c=$('#tchat');if(c)c.scrollTop=c.scrollHeight;}
